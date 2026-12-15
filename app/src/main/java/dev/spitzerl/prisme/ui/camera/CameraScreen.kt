@@ -8,23 +8,32 @@ import android.content.pm.PackageManager
 import android.media.MediaActionSound
 import android.net.Uri
 import android.provider.Settings
-import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -46,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,16 +64,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -75,15 +90,22 @@ import dev.spitzerl.prisme.R
 import dev.spitzerl.prisme.camera.CameraBinder
 import dev.spitzerl.prisme.camera.CaptureMode
 import dev.spitzerl.prisme.camera.LensFacing
+import dev.spitzerl.prisme.camera.PreviewLayout
+import dev.spitzerl.prisme.camera.ZoomMath
 import dev.spitzerl.prisme.core.AppContainer
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.FlashSetting
+import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.TimerSetting
+import dev.spitzerl.prisme.settings.VideoQuality
+import dev.spitzerl.prisme.ui.components.next
+import dev.spitzerl.prisme.ui.gallery.GallerySheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 @Composable
 fun CameraScreen(
@@ -91,7 +113,6 @@ fun CameraScreen(
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenStudio: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -122,9 +143,7 @@ fun CameraScreen(
     if (!hasCameraPermission) {
         PermissionGate(
             deniedOnce = deniedOnce,
-            onRequestPermission = {
-                permissionLauncher.launch(Manifest.permission.CAMERA)
-            },
+            onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
             onOpenSettings = {
                 val intent = Intent(
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -139,7 +158,6 @@ fun CameraScreen(
             settings = settings,
             onUpdateSettings = onUpdateSettings,
             onOpenSettings = onOpenSettings,
-            onOpenStudio = onOpenStudio,
         )
     }
 }
@@ -150,25 +168,24 @@ private fun CameraContent(
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenStudio: () -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     var mode by rememberSaveable { mutableStateOf(CaptureMode.PHOTO) }
     var facing by rememberSaveable { mutableStateOf(LensFacing.BACK) }
     var lastPhotoUri by remember { mutableStateOf<Uri?>(null) }
-    var showFilterSheet by remember { mutableStateOf(false) }
+    var showGallery by remember { mutableStateOf(false) }
     var isCapturing by remember { mutableStateOf(false) }
     var countdown by remember { mutableStateOf<Int?>(null) }
     var countdownJob by remember { mutableStateOf<Job?>(null) }
@@ -176,6 +193,8 @@ private fun CameraContent(
     var bindError by remember { mutableStateOf<String?>(null) }
     var bindNonce by remember { mutableIntStateOf(0) }
     var bindSucceededOnce by remember { mutableStateOf(false) }
+    var dialFraction by remember { mutableStateOf<Float?>(null) }
+    var lastDialFraction by remember { mutableFloatStateOf(0f) }
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -195,10 +214,6 @@ private fun CameraContent(
 
     val previewView = remember {
         PreviewView(context).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FILL_CENTER
         }
@@ -230,14 +245,19 @@ private fun CameraContent(
         }
     }
 
-    LaunchedEffect(mode, facing, settings.videoQuality, settings.recordAudio, hasMicPermission, bindNonce) {
+    val effectiveRatio = if (mode == CaptureMode.PHOTO) settings.photoRatio else PhotoRatio.SIXTEEN_NINE
+    val bindQuality = if (mode == CaptureMode.VIDEO) settings.videoQuality else VideoQuality.FHD
+    val bindWithAudio = mode == CaptureMode.VIDEO && settings.recordAudio && hasMicPermission
+
+    LaunchedEffect(mode, facing, effectiveRatio, bindQuality, bindWithAudio, bindNonce) {
         try {
             binder.bind(
                 mode = mode,
                 facing = facing,
-                quality = settings.videoQuality,
-                withAudio = settings.recordAudio && hasMicPermission,
+                quality = bindQuality,
+                withAudio = bindWithAudio,
                 flash = settings.flash,
+                ratio = effectiveRatio,
             )
             bindError = null
             bindSucceededOnce = true
@@ -257,6 +277,10 @@ private fun CameraContent(
         if (!recording.isRecording) stopping = false
     }
 
+    LaunchedEffect(dialFraction) {
+        dialFraction?.let { lastDialFraction = it }
+    }
+
     val showMessage: (String) -> Unit = { message ->
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -266,6 +290,7 @@ private fun CameraContent(
 
     val busy = isCapturing || countdown != null
     val controlsEnabled = !busy && !recording.isRecording && !stopping
+    val zoomEnabled = isBound && !busy && !stopping
 
     fun launchCapture() {
         if (isCapturing) return
@@ -285,8 +310,7 @@ private fun CameraContent(
                     container.photoProcessor.processCapture(
                         capture = payload,
                         settings = capturedSettings,
-                        filterId = capturedSettings.defaultFilter,
-                        filterIntensity = capturedSettings.defaultFilterIntensity,
+                        ratio = capturedSettings.photoRatio,
                         location = location,
                     )
                 }
@@ -360,83 +384,107 @@ private fun CameraContent(
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
     var focusTrigger by remember { mutableIntStateOf(0) }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        AndroidView(
-            factory = { previewView },
-            modifier = Modifier.fillMaxSize(),
-        )
+        val density = LocalDensity.current
+        val screenWidthPx = constraints.maxWidth.toFloat()
+        val screenHeightPx = constraints.maxHeight.toFloat()
+        var topBarBottomPx by remember { mutableIntStateOf(0) }
+        var bottomBarTopPx by remember { mutableIntStateOf(constraints.maxHeight) }
 
-        // Cinematic scrims keep controls legible over any scene.
+        val frame = PreviewLayout.frame(
+            screenWidth = screenWidthPx,
+            screenHeight = screenHeightPx,
+            topBarBottom = topBarBottomPx.toFloat(),
+            bottomBarTop = bottomBarTopPx.toFloat(),
+            ratio = effectiveRatio,
+        )
+        val frameWidthDp = with(density) { frame.width.toDp() }
+        val frameHeightDp = with(density) { frame.height.toDp() }
+        val bottomBarHeightDp = with(density) { (screenHeightPx - bottomBarTopPx).coerceAtLeast(0f).toDp() }
+        val controlsOverlayPreview = effectiveRatio == PhotoRatio.SIXTEEN_NINE
+
+        // Viewfinder: sized to the selected aspect ratio, with pure black bars elsewhere.
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(178.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.68f), Color.Black.copy(alpha = 0.22f), Color.Transparent),
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(330.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.86f)),
-                    ),
-                ),
-        )
-
-        if (settings.gridEnabled) {
-            GridOverlay(modifier = Modifier.fillMaxSize())
+                .offset { IntOffset(frame.left.roundToInt(), frame.top.roundToInt()) }
+                .size(width = frameWidthDp, height = frameHeightDp)
+                .clipToBounds(),
+        ) {
+            AndroidView(
+                factory = { previewView },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (settings.gridEnabled) {
+                GridOverlay(modifier = Modifier.fillMaxSize())
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(binder, isBound, controlsEnabled) {
+                        if (!isBound) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var moved = false
+                            var pressed = true
+                            while (pressed) {
+                                val event = awaitPointerEvent()
+                                val zoomChange = event.calculateZoom()
+                                if (event.changes.size > 1 && zoomChange != 1f) {
+                                    binder.zoomBy(zoomChange)
+                                    moved = true
+                                    event.changes.forEach { it.consume() }
+                                }
+                                val maxTravel = event.changes.maxOfOrNull { change ->
+                                    (change.position - change.previousPosition).getDistance()
+                                } ?: 0f
+                                if (maxTravel > viewConfiguration.touchSlop) moved = true
+                                pressed = event.changes.any { it.pressed }
+                            }
+                            if (!moved && controlsEnabled) {
+                                binder.focusAt(down.position.x, down.position.y)
+                                focusPoint = down.position
+                                focusTrigger += 1
+                            }
+                        }
+                    },
+            )
+            if (focusPoint != null) {
+                FocusRing(
+                    point = focusPoint!!,
+                    trigger = focusTrigger,
+                    onFinished = { focusPoint = null },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
 
-        // Viewfinder gestures: pinch to zoom, tap to focus.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(binder, isBound) {
-                    if (!isBound) return@pointerInput
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var moved = false
-                        var pressed = true
-                        while (pressed) {
-                            val event = awaitPointerEvent()
-                            val zoomChange = event.calculateZoom()
-                            if (event.changes.size > 1 && zoomChange != 1f) {
-                                binder.zoomBy(zoomChange)
-                                moved = true
-                                event.changes.forEach { it.consume() }
-                            }
-                            val maxTravel = event.changes.maxOfOrNull { change ->
-                                (change.position - change.previousPosition).getDistance()
-                            } ?: 0f
-                            if (maxTravel > viewConfiguration.touchSlop) moved = true
-                            pressed = event.changes.any { it.pressed }
-                        }
-                        if (!moved && controlsEnabled) {
-                            binder.focusAt(down.position.x, down.position.y)
-                            focusPoint = down.position
-                            focusTrigger += 1
-                        }
-                    }
-                },
-        )
-
-        if (focusPoint != null) {
-            FocusRing(
-                point = focusPoint!!,
-                trigger = focusTrigger,
-                onFinished = { focusPoint = null },
-                modifier = Modifier.fillMaxSize(),
+        // Scrims are only needed when controls sit on top of the image (16:9 / video).
+        if (controlsOverlayPreview) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(178.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.68f), Color.Black.copy(alpha = 0.22f), Color.Transparent),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(340.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.46f), Color.Black.copy(alpha = 0.9f)),
+                        ),
+                    ),
             )
         }
 
@@ -445,14 +493,16 @@ private fun CameraContent(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(top = 8.dp),
+                .padding(top = 8.dp)
+                .onGloballyPositioned { coordinates ->
+                    topBarBottomPx = coordinates.boundsInRoot().bottom.roundToInt()
+                },
         ) {
             CameraTopBar(
                 mode = mode,
-                metadataMode = settings.metadataMode,
                 flash = settings.flash,
                 timer = settings.timer,
-                filterId = settings.defaultFilter,
+                ratio = settings.photoRatio,
                 audioEnabled = settings.recordAudio && hasMicPermission,
                 recording = recording,
                 enabled = controlsEnabled,
@@ -479,10 +529,29 @@ private fun CameraContent(
                         )
                     }
                 },
-                onOpenFilters = { showFilterSheet = true },
+                onCycleRatio = {
+                    onUpdateSettings { it.copy(photoRatio = it.photoRatio.next()) }
+                },
                 onToggleAudio = {
                     onUpdateSettings { it.copy(recordAudio = !it.recordAudio) }
                 },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = dialFraction != null,
+            enter = fadeIn(tween(110)) + scaleIn(
+                initialScale = 0.9f,
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+            ),
+            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.95f, animationSpec = tween(120)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = DIAL_BOTTOM_CLEARANCE),
+        ) {
+            ZoomDial(
+                zoom = zoom,
+                fraction = dialFraction ?: lastDialFraction,
             )
         }
 
@@ -504,8 +573,8 @@ private fun CameraContent(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     TextButton(onClick = { bindNonce += 1 }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color(0xFF9BE8C4))
-                        Text(stringResource(R.string.camera_retry), color = Color(0xFF9BE8C4))
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = CameraAccent)
+                        Text(stringResource(R.string.camera_retry), color = CameraAccent)
                     }
                 }
             }
@@ -516,24 +585,33 @@ private fun CameraContent(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 10.dp),
+                .padding(bottom = 10.dp)
+                .onGloballyPositioned { coordinates ->
+                    bottomBarTopPx = coordinates.boundsInRoot().top.roundToInt()
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (bindError == null && !recording.isRecording) {
-                ZoomSelector(
-                    zoom = zoom,
-                    enabled = isBound && controlsEnabled,
-                    onSelect = { binder.setZoomRatio(it) },
-                )
-                Spacer(Modifier.height(8.dp))
-                ActiveFilterIndicator(
-                    filterId = settings.defaultFilter.takeIf { mode == CaptureMode.PHOTO && isBound },
-                    intensity = settings.defaultFilterIntensity,
-                )
-                if (settings.defaultFilter != dev.spitzerl.prisme.imaging.FilterId.NONE && mode == CaptureMode.PHOTO) {
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
+            ZoomSelector(
+                zoom = zoom,
+                enabled = zoomEnabled,
+                onSelect = { ratio ->
+                    dialFraction = null
+                    binder.setZoomRatio(ratio)
+                },
+                onDialStart = { fraction ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    dialFraction = fraction
+                },
+                onDialDrag = { deltaFraction ->
+                    val current = zoom
+                    val start = dialFraction ?: ZoomMath.toFraction(current.current, current.min, current.max)
+                    val next = (start + deltaFraction).coerceIn(0f, 1f)
+                    dialFraction = next
+                    binder.setZoomRatio(ZoomMath.fromFraction(next, current.min, current.max))
+                },
+                onDialEnd = { dialFraction = null },
+            )
+            Spacer(Modifier.height(4.dp))
 
             Box(
                 modifier = Modifier
@@ -545,13 +623,13 @@ private fun CameraContent(
                     photoStore = container.photoStore,
                     latestUri = lastPhotoUri,
                     enabled = controlsEnabled,
-                    onClick = onOpenStudio,
+                    onClick = { showGallery = true },
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 ShutterButton(
                     mode = mode,
                     isRecording = recording.isRecording,
-                    busy = isCapturing || stopping || (mode == CaptureMode.PHOTO && countdown != null),
+                    busy = isCapturing || stopping || countdown != null,
                     enabled = isBound && (recording.isRecording || controlsEnabled),
                     onClick = ::onShutter,
                     modifier = Modifier.align(Alignment.Center),
@@ -564,16 +642,16 @@ private fun CameraContent(
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             ModeSelector(
                 selectedMode = mode,
                 enabled = controlsEnabled,
                 onSelectMode = { selected ->
                     if (selected != mode) {
+                        dialFraction = null
                         mode = selected
                     }
                 },
-                onSelectStudio = onOpenStudio,
             )
             Spacer(Modifier.height(4.dp))
         }
@@ -582,9 +660,8 @@ private fun CameraContent(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 252.dp),
+                .padding(bottom = bottomBarHeightDp + 10.dp),
         ) { data ->
             Snackbar(
                 snackbarData = data,
@@ -602,7 +679,6 @@ private fun CameraContent(
         }
 
         if (isCapturing && countdown == null && mode == CaptureMode.PHOTO) {
-            // Small persistent label while the pipeline encodes the photo.
             Surface(
                 shape = RoundedCornerShape(50),
                 color = Color(0xFF16211C).copy(alpha = 0.86f),
@@ -611,14 +687,14 @@ private fun CameraContent(
                     .statusBarsPadding()
                     .padding(top = 70.dp),
             ) {
-                androidx.compose.foundation.layout.Row(
+                Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
-                        color = Color(0xFF9BE8C4),
+                        color = CameraAccent,
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -631,22 +707,12 @@ private fun CameraContent(
         }
     }
 
-    if (showFilterSheet) {
-        FilterSheet(
-            selected = settings.defaultFilter,
-            intensity = settings.defaultFilterIntensity,
-            onSelect = { id ->
-                onUpdateSettings { current ->
-                    current.copy(
-                        defaultFilter = id,
-                        defaultFilterIntensity = if (id == dev.spitzerl.prisme.imaging.FilterId.NONE) 1f else current.defaultFilterIntensity.coerceAtLeast(0.5f),
-                    )
-                }
-            },
-            onIntensityCommit = { value ->
-                onUpdateSettings { it.copy(defaultFilterIntensity = value) }
-            },
-            onDismiss = { showFilterSheet = false },
+    if (showGallery) {
+        GallerySheet(
+            photoStore = container.photoStore,
+            onDismiss = { showGallery = false },
         )
     }
 }
+
+private val DIAL_BOTTOM_CLEARANCE = 248.dp

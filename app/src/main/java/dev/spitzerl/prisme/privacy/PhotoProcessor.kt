@@ -5,12 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
-import dev.spitzerl.prisme.imaging.FilterEngine
-import dev.spitzerl.prisme.imaging.FilterId
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.MetadataMode
+import dev.spitzerl.prisme.settings.PhotoRatio
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.math.min
 
 data class CapturePayload(
     val jpeg: ByteArray,
@@ -19,76 +19,39 @@ data class CapturePayload(
 
 /**
  * Owns the photo privacy contract. Strict mode never lets source bytes reach
- * MediaStore: the frame is decoded, oriented, optionally filtered, then encoded
- * without any EXIF segment. Expert mode may keep source bytes or attach a single
- * opt-in GPS fix.
+ * MediaStore: the frame is decoded, oriented, cropped to the chosen ratio when
+ * needed, then encoded without any EXIF segment. Expert mode may keep source
+ * bytes for 4:3 / 16:9 captures or attach a single opt-in GPS fix.
  */
 class PhotoProcessor(private val context: Context) {
 
     fun processCapture(
         capture: CapturePayload,
         settings: AppSettings,
-        filterId: FilterId,
-        filterIntensity: Float,
+        ratio: PhotoRatio,
         location: GeoPoint?,
     ): ByteArray {
-        val wantsFilter = filterId != FilterId.NONE && filterIntensity > 0f
         val strict = settings.metadataMode == MetadataMode.STRICT
+        val squareCrop = ratio == PhotoRatio.SQUARE
 
-        if (!strict && !wantsFilter) {
-            val bytes = if (settings.effectiveLocationEnabled && location != null) {
+        if (!strict && !squareCrop) {
+            return if (settings.effectiveLocationEnabled && location != null) {
                 attachLocation(capture.jpeg, location)
             } else {
                 capture.jpeg
             }
-            return bytes
         }
 
         val bitmap = decodeJpeg(capture.jpeg)
             ?: error("Impossible de décoder la photo capturée")
         val oriented = rotate(bitmap, capture.rotationDegrees)
-        val rendered = renderFilter(oriented, filterId, filterIntensity, recycleSource = true)
-        val encoded = encodeJpeg(rendered)
+        val framed = if (squareCrop) centerCropSquare(oriented) else oriented
+        val encoded = encodeJpeg(framed)
         return if (settings.effectiveLocationEnabled && location != null) {
             attachLocation(encoded, location)
         } else {
             encoded
         }
-    }
-
-    /** Applies a colour grade to an existing bitmap and returns an oriented copy. */
-    fun renderForExport(
-        source: Bitmap,
-        filterId: FilterId,
-        intensity: Float,
-    ): Bitmap = renderFilter(source, filterId, intensity, recycleSource = false)
-
-    fun encodeJpeg(bitmap: Bitmap, quality: Int = JPEG_QUALITY): ByteArray =
-        ByteArrayOutputStream().use { stream ->
-            check(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, stream)) {
-                "Échec de l'encodage JPEG"
-            }
-            stream.toByteArray()
-        }
-
-    fun decodeFile(bytes: ByteArray): Bitmap? = decodeJpeg(bytes)
-
-    private fun renderFilter(
-        source: Bitmap,
-        filterId: FilterId,
-        intensity: Float,
-        recycleSource: Boolean,
-    ): Bitmap {
-        if (filterId == FilterId.NONE || intensity <= 0f) return source
-        val width = source.width
-        val height = source.height
-        val pixels = IntArray(width * height)
-        source.getPixels(pixels, 0, width, 0, 0, width, height)
-        FilterEngine.render(pixels, width, height, filterId, intensity.coerceIn(0f, 1f))
-        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        output.setPixels(pixels, 0, width, 0, 0, width, height)
-        if (recycleSource && output !== source) source.recycle()
-        return output
     }
 
     private fun decodeJpeg(bytes: ByteArray): Bitmap? {
@@ -106,6 +69,24 @@ class PhotoProcessor(private val context: Context) {
         if (rotated !== source) source.recycle()
         return rotated
     }
+
+    private fun centerCropSquare(source: Bitmap): Bitmap {
+        val side = min(source.width, source.height)
+        if (side == source.width && side == source.height) return source
+        val left = (source.width - side) / 2
+        val top = (source.height - side) / 2
+        val cropped = Bitmap.createBitmap(source, left, top, side, side)
+        if (cropped !== source) source.recycle()
+        return cropped
+    }
+
+    private fun encodeJpeg(bitmap: Bitmap): ByteArray =
+        ByteArrayOutputStream().use { stream ->
+            check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)) {
+                "Échec de l'encodage JPEG"
+            }
+            stream.toByteArray()
+        }
 
     private fun attachLocation(jpeg: ByteArray, location: GeoPoint): ByteArray {
         val temp = File.createTempFile("prisme-geo-", ".jpg", context.cacheDir)

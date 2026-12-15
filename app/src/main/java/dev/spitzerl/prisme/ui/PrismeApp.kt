@@ -18,11 +18,10 @@ import dev.spitzerl.prisme.settings.ThemeMode
 import dev.spitzerl.prisme.ui.camera.CameraScreen
 import dev.spitzerl.prisme.ui.settings.ParityScreen
 import dev.spitzerl.prisme.ui.settings.SettingsScreen
-import dev.spitzerl.prisme.ui.studio.StudioScreen
 import dev.spitzerl.prisme.ui.theme.PrismeTheme
 import kotlinx.coroutines.launch
 
-private enum class AppScreen { CAMERA, SETTINGS, STUDIO, PARITY }
+private enum class AppScreen { CAMERA, SETTINGS, PARITY }
 
 @Composable
 fun PrismeApp(container: AppContainer) {
@@ -54,7 +53,6 @@ fun PrismeApp(container: AppContainer) {
                 settings = settings,
                 onUpdateSettings = updateSettings,
                 onOpenSettings = { screen = AppScreen.SETTINGS },
-                onOpenStudio = { screen = AppScreen.STUDIO },
             )
 
             AppScreen.SETTINGS -> SettingsScreen(
@@ -63,13 +61,6 @@ fun PrismeApp(container: AppContainer) {
                 onResetSettings = resetSettings,
                 onBack = { screen = AppScreen.CAMERA },
                 onOpenParity = { screen = AppScreen.PARITY },
-            )
-
-            AppScreen.STUDIO -> StudioScreen(
-                container = container,
-                settings = settings,
-                onBack = { screen = AppScreen.CAMERA },
-                onOpenCamera = { screen = AppScreen.CAMERA },
             )
 
             AppScreen.PARITY -> ParityScreen(

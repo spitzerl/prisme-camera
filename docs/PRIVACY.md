@@ -1,37 +1,38 @@
 # Confidentialité et modèle de menace
 
-Document de référence pour **Prisme 0.1.0** (`dev.spitzerl.prisme`). Il décrit les données que l'application traite, où elles vont, ce qu'elle protège et ce qu'elle ne protège pas encore.
+Document de référence pour **Prisme 0.2.0** (`dev.spitzerl.prisme`). Il décrit les données que l'application traite, où elles vont, ce qu'elle protège et ce qu'elle ne protège pas encore.
 
-> **Périmètre.** Prisme 0.1 est en développement. Ce document fixe la politique et les garanties visées par la v0.1 ; les points non implémentés sont signalés explicitement (« non couvert en v0.1 »). Les commandes de la section « Vérifier soi-même » permettent de contrôler le build publié.
+> **Périmètre.** Prisme 0.2 est en développement. Ce document fixe la politique et les garanties visées ; les points non implémentés sont signalés explicitement (« non couvert »). Les commandes de la section « Vérifier soi-même » permettent de contrôler le build publié.
 
 ## En bref
 
-| Sujet | Politique v0.1 |
+| Sujet | Politique v0.2 |
 |---|---|
-| Réseau | Aucune permission `INTERNET` ; aucun Play Services, analytics, publicité ni compte. |
+| Réseau | Aucune permission `INTERNET` ni `ACCESS_NETWORK_STATE` ; aucun Play Services, analytics, publicité ni compte. |
 | Stockage | Local, via MediaStore : `Pictures/Prisme` (photos) et `Movies/Prisme` (vidéos). |
-| Permissions | `CAMERA` ; `RECORD_AUDIO` uniquement pour la vidéo avec son ; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` uniquement en mode expert avec l'option position activée. |
-| Métadonnées photo | Mode strict par défaut : réencodage sans EXIF/GPS/XMP/commentaire/miniature, orientation intégrée aux pixels. Mode expert conservant les métadonnées sur opt-in explicite (sans filtre). Les copies de l'atelier sont toujours réencodées sans métadonnées. |
-| Métadonnées vidéo | **Non supprimées en v0.1** : limite connue. |
+| Permissions | `CAMERA` ; `RECORD_AUDIO` uniquement pour la vidéo avec son ; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` uniquement en mode Expert avec l'option position activée. |
+| Métadonnées photo | Mode Strict par défaut : réencodage sans EXIF/GPS/XMP/commentaire/miniature, orientation intégrée aux pixels. Mode Expert : JPEG brut conservé en 4:3 et 16:9 ; en 1:1, le recadrage réencode sans EXIF. |
+| Métadonnées vidéo | **Non supprimées en v0.2** : limite connue. |
+| Galerie | Lecture seule, sans permission de bibliothèque média : elle lit les photos créées par Prisme dans l'installation courante. Aucune retouche, aucun filtre, aucun partage intégré. |
 | Sauvegarde Android | Désactivée (`allowBackup="false"`, règles d'extraction excluant tout). |
 
 ## Modèle de menace
 
 ### Ce que Prisme cherche à empêcher
 
-- **Exfiltration par l'application ou ses dépendances** : sans permission `INTERNET`, Android refuse les sockets réseau à l'application. Aucun SDK réseau, publicitaire, analytics ou Play Services n'est intégré. Aucun compte.
-- **Divulgation involontaire par les fichiers** : par défaut, les photos enregistrées ne contiennent plus de métadonnées EXIF, GPS, XMP, commentaires ni miniatures. L'orientation est appliquée pour que l'image reste droite sans dépendre d'une balise EXIF.
-- **Collecte de localisation non consentie** : aucune permission de localisation n'est demandée en mode strict. Elle ne l'est qu'après deux choix explicites : activer le mode expert, puis activer l'option position.
+- **Exfiltration par l'application ou ses dépendances** : sans permission réseau, Android refuse les sockets à l'application. Aucun SDK réseau, publicitaire, analytics ou Play Services n'est intégré. Aucun compte.
+- **Divulgation involontaire par les fichiers** : par défaut, les photos enregistrées ne contiennent plus de métadonnées EXIF, GPS, XMP, commentaires ni miniatures. L'orientation est appliquée aux pixels pour que l'image reste droite sans balise EXIF.
+- **Collecte de localisation non consentie** : aucune permission de localisation n'est demandée en mode Strict. Elle ne l'est qu'après deux choix explicites : activer le mode Expert, puis activer l'option position.
 - **Collecte par un tiers via l'écosystème** : pas de Play Services, pas d'identifiant publicitaire, pas de compte, pas de télémétrie.
 
 ### Ce que Prisme ne protège pas
 
-- **Appareil compromis ou OS malveillant** : root, OS modifié, application espionne, service d'accessibilité, ou accès physique à l'appareil déverrouillé.
-- **Métadonnées vidéo en v0.1** : non supprimées (voir ci-dessous).
-- **Métadonnées ajoutées après coup** : lors d'un partage, l'application destinataire (messagerie, réseau social, éditeur, service cloud) peut ajouter, conserver ou supprimer des métadonnées, recompresser le fichier, le renommer ou le stocker hors de l'appareil. Prisme ne contrôle rien après le partage.
-- **Autres applications et sauvegardes tierces** : les fichiers de `Pictures/Prisme` et `Movies/Prisme` sont dans le stockage partagé. Toute application disposant de l'accès aux photos/vidéos (ou l'utilisateur via USB, MTP ou `adb`) peut les lire, les copier ou les synchroniser, y compris vers un cloud (par exemple Google Photos si l'utilisateur l'installe et lui donne accès). `allowBackup="false"` protège les données privées de Prisme, pas les fichiers MediaStore.
+- **Appareil compromis ou OS malveillant** : root, OS modifié, application espionne, service d'accessibilité ou accès physique à l'appareil déverrouillé.
+- **Métadonnées vidéo** : non supprimées (voir ci-dessous).
+- **Recadrage 1:1 en mode Expert** : le recadrage nécessite un réencodage ; la photo 1:1 obtenue ne contient pas les EXIF de la photo brute. C'est un effet de bord protecteur, pas une garantie générale du mode Expert.
+- **Métadonnées ajoutées après coup** : lors d'un partage, l'application destinataire peut ajouter, conserver ou supprimer des métadonnées, recompresser le fichier, le renommer ou le stocker hors de l'appareil. Prisme ne contrôle rien après le partage.
+- **Autres applications et sauvegardes tierces** : les fichiers de `Pictures/Prisme` et `Movies/Prisme` sont dans le stockage partagé. Toute application disposant de l'accès aux photos/vidéos (ou l'utilisateur via USB, MTP ou `adb`) peut les lire, les copier ou les synchroniser, y compris vers un cloud. `allowBackup="false"` protège les données privées de Prisme, pas les fichiers MediaStore.
 - **Horodatages et noms de fichiers** : la date de modification et le nom du fichier restent visibles sur l'appareil et lors d'un transfert, même si le fichier ne contient plus de date EXIF.
-- **Métadonnées intégrées non couvertes en v0.1** : voir « Ce qui n'est pas couvert en v0.1 » (prévisualisations intégrées, gain maps HDR, DNG, etc.).
 - **Confidentialité au repos** : Prisme ne chiffre pas les fichiers enregistrés. Qui peut lire le stockage partagé peut lire les photos et vidéos.
 
 ## Flux de données
@@ -41,17 +42,15 @@ Tout reste sur l'appareil :
 ```text
 Capteur / micro
   └─> CameraX (mémoire de l'application)
-        ├─> Mode strict : suppression des métadonnées photo
+        ├─> Mode Strict : décodage, orientation, recadrage éventuel, réencodage sans EXIF
         │                 └─> MediaStore : Pictures/Prisme, Movies/Prisme
-        └─> Mode expert : métadonnées conservées
+        └─> Mode Expert : JPEG brut conservé en 4:3 / 16:9, réencodé en 1:1
                           (+ position si l'option est activée)
                           └─> MediaStore : Pictures/Prisme, Movies/Prisme
 
-Éditeur de filtres : original non modifié
-  └─> copie réencodée sans métadonnées -> MediaStore
-
-Réglages -> stockage privé de l'application (Jetpack DataStore)
-Réseau   -> aucun
+Galerie (lecture seule) ──> requête MediaStore limitée à Pictures/Prisme
+Réglages ──> stockage privé de l'application (Jetpack DataStore)
+Réseau   ──> aucun
 ```
 
 - Aucune donnée n'est envoyée à Prisme, à Google ou à un tiers par l'application.
@@ -62,70 +61,78 @@ Réseau   -> aucun
 
 | Permission | Demandée quand | Usage | Si elle est refusée |
 |---|---|---|---|
-| `android.permission.CAMERA` | Au premier accès à la caméra (ouverture de l'écran de prise de vue), pas au lancement de l'application. | Viseur, photo et vidéo. | Aucune photo ni vidéo ; Prisme ne peut pas afficher le viseur. |
-| `android.permission.RECORD_AUDIO` | Uniquement au moment de démarrer une vidéo avec son. Jamais pour la photo. | Piste audio des vidéos avec son. | La vidéo avec son ne peut pas être enregistrée ; aucune autre fonction n'utilise le micro. |
-| `android.permission.ACCESS_FINE_LOCATION` et `android.permission.ACCESS_COARSE_LOCATION` | Uniquement quand l'utilisateur active l'option de position, elle-même disponible seulement si le mode expert est déjà activé. | Ajout de la position aux photos en mode expert avec position. | Les photos sont enregistrées sans position ; le mode expert reste utilisable sans localisation. |
+| `android.permission.CAMERA` | Sur l'écran d'accueil de Prisme, après avoir touché « Autoriser l'appareil photo ». | Viseur, photo et vidéo. | Aucune photo ni vidéo ; Prisme reste sur l'écran d'accueil. |
+| `android.permission.RECORD_AUDIO` | Au passage en mode Vidéo avec son activé, ou au premier enregistrement avec son. Jamais pour la photo. | Piste audio des vidéos avec son. | Le son de la vidéo est désactivé ; la vidéo reste possible sans audio. |
+| `android.permission.ACCESS_FINE_LOCATION` et `ACCESS_COARSE_LOCATION` | Uniquement quand l'utilisateur active l'option de position, elle-même disponible seulement si le mode Expert est déjà activé. | Ajout des coordonnées GPS aux photos. | Les photos sont enregistrées sans position ; le mode Expert reste utilisable. |
 
 Précisions :
 
-- **Permissions attendues en v0.1** : les quatre permissions fonctionnelles ci-dessus, plus la permission signature interne d'AndroidX pour les receivers dynamiques. Le manifeste fusionné ne doit contenir ni `INTERNET`, ni `ACCESS_NETWORK_STATE`, ni permission de compte, de contacts, de calendrier ou de stockage large. Toute autre permission est un écart à corriger ou à documenter ici.
-- **Mode strict** : aucune permission de localisation n'est demandée, même si l'utilisateur l'a accordée à Prisme dans le passé ; aucune position n'est collectée dans ce mode.
+- **Permissions attendues** : les quatre permissions fonctionnelles ci-dessus, plus la permission signature interne `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` ajoutée par AndroidX pour les receivers dynamiques (accordée uniquement aux applications signées avec la même clé). `ACCESS_NETWORK_STATE`, apportée transitivement par `media3-common`, est retirée dans le manifeste avec `tools:node="remove"`. Le manifeste fusionné ne doit contenir ni `INTERNET`, ni `ACCESS_NETWORK_STATE`, ni permission de stockage large.
+- **Mode Strict** : aucune permission de localisation n'est demandée, même si l'utilisateur l'a accordée à Prisme dans le passé ; aucune position n'est collectée dans ce mode.
 - **Position approximative** : si Android n'accorde que la position approximative, Prisme se contente de la précision accordée.
 - **Révocation** : chaque permission peut être révoquée dans les réglages système à tout moment ; la révocation prend effet pour les fonctions concernées.
 
 ## Modes de métadonnées (photos)
 
-### Mode strict (défaut)
+### Mode Strict (défaut)
 
-- Supprime des photos enregistrées : EXIF (y compris GPS, modèle d'appareil, date de prise de vue, réglages), XMP, commentaires et miniatures intégrées.
+- La photo est décodée, orientée, recadrée si le format 1:1 est sélectionné, puis réencodée en JPEG sans EXIF.
+- Supprime : EXIF (GPS, modèle d'appareil, date de prise de vue, réglages), XMP, commentaires et miniatures intégrées.
 - Gère l'orientation : l'image est enregistrée droite sans dépendre d'une balise EXIF.
 - N'ajoute aucune position et ne demande aucune permission de localisation.
-- S'applique aux photos enregistrées par Prisme, y compris les copies produites par l'éditeur de filtres.
-- Ne s'applique pas rétroactivement aux fichiers déjà enregistrés en mode expert.
+- Ne s'applique pas rétroactivement aux fichiers déjà enregistrés.
 
-### Mode expert (opt-in)
+### Mode Expert (opt-in)
 
 - Activé uniquement par un choix explicite dans les réglages ; ce n'est pas le comportement par défaut.
-- Conserve les métadonnées de prise de vue (EXIF, etc.). Elles peuvent contenir des informations sensibles : modèle d'appareil, date et heure, paramètres de prise de vue, miniature.
-- La position reste une sous-option distincte, désactivée par défaut. Elle n'ajoute des coordonnées GPS que si le mode expert et l'option position sont tous deux activés, et ne déclenche la demande de permission de localisation qu'à ce moment-là.
-- N'active aucun flux réseau.
-- Revenir en mode strict n'efface pas les métadonnées des fichiers déjà enregistrés.
+- En **4:3** et **16:9**, sans position, le JPEG brut de CameraX est conservé tel quel : les EXIF techniques, la date, le modèle et la miniature éventuelle restent présents.
+- En **1:1**, le recadrage centré est appliqué aux pixels : la photo est réencodée sans EXIF, même en mode Expert.
+- La position reste une sous-option distincte, désactivée par défaut. Elle n'ajoute des coordonnées GPS que si le mode Expert et l'option position sont tous deux activés. Si la photo est réencodée (1:1), les coordonnées sont ajoutées au fichier réencodé.
+- Revenir en mode Strict n'efface pas les métadonnées des fichiers déjà enregistrés.
 
-| Donnée | Strict (défaut) | Expert | Expert + position |
-|---|---|---|---|
-| EXIF (modèle, date, réglages) | Supprimé | Conservé | Conservé |
-| GPS | Supprimé, jamais ajouté | Absent (pas de collecte) | Ajouté à la photo : dernière position connue récente, sinon une position unique demandée au moment de la capture (délai maximal 2,5 s) |
-| XMP, commentaires, miniatures | Supprimés | Conservés | Conservés |
-| Orientation | Image droite sans dépendre d'une balise EXIF | Conservée | Conservée |
-| Permission de localisation | Jamais demandée | Non demandée | Demandée à l'activation de l'option |
-| Métadonnées vidéo | Non traitées (limite v0.1) | Non traitées | Non traitées |
+| Donnée | Strict (défaut) | Expert 4:3 / 16:9 | Expert 1:1 | Expert + position |
+|---|---|---|---|---|
+| EXIF (modèle, date, réglages) | Supprimé | Conservé | Supprimé par le recadrage | Conservé en 4:3 / 16:9 ; supprimé en 1:1 |
+| GPS | Supprimé, jamais ajouté | Absent | Absent | Ajouté à la photo |
+| XMP, commentaires, miniatures | Supprimés | Conservés | Supprimés | Conservés en 4:3 / 16:9 ; supprimés en 1:1 |
+| Orientation | Image droite sans balise EXIF | Conservée | Image droite sans balise | Conservée ou intégrée aux pixels |
+| Permission de localisation | Jamais demandée | Non demandée | Non demandée | Demandée à l'activation de l'option |
 
-Dans ce tableau, « miniatures » désigne les miniatures EXIF. Les autres prévisualisations intégrées ne sont pas garanties couvertes en v0.1 (voir ci-dessous).
+### Position : un point, pas un suivi
+
+Quand l'option position est active et qu'une photo est prise, `AndroidLocationSource` :
+
+1. vérifie les permissions fine et approximative ;
+2. réutilise une dernière position connue de moins de 10 minutes si elle existe ;
+3. sinon demande **une seule** position fraîche au fournisseur GPS ou réseau, avec un délai maximal de 2,5 secondes ;
+4. en cas d'échec, enregistre la photo sans position.
+
+Aucun écouteur continu n'est enregistré et aucun historique n'est conservé. La validation d'un fix GPS réel sur Pixel 9 reste à faire.
 
 ### Vidéos
 
-En v0.1, **la suppression des métadonnées vidéo n'est pas implémentée**, et le mode strict/expert ne s'applique qu'aux photos. Une vidéo enregistrée par Prisme peut contenir des métadonnées de conteneur ou de flux : date de création, indications logicielles ou d'appareil, paramètres d'encodage, et éventuellement position si le pipeline système en ajoute. Traiter toute vidéo comme potentiellement porteuse de métadonnées avant de la partager. La suppression est planifiée (voir `docs/PARITY.md`).
+En v0.2, **la suppression des métadonnées vidéo n'est pas implémentée** : le mode Strict/Expert ne s'applique qu'aux photos. Une vidéo enregistrée par Prisme peut contenir des métadonnées de conteneur ou de flux : date de création, indications logicielles ou d'appareil, paramètres d'encodage. Traiter toute vidéo comme potentiellement porteuse de métadonnées avant de la partager. La suppression est planifiée (voir `docs/PARITY.md`).
 
-## Stockage
+## Stockage et galerie
 
-- **Photos** : MediaStore, collection Images, dossier relatif `Pictures/Prisme`.
-- **Vidéos** : MediaStore, collection Video, dossier relatif `Movies/Prisme`.
-- **Écriture** : via MediaStore, sans permission de stockage large (comportement standard d'Android pour ses propres médias).
-- **Originaux et copies** : l'éditeur non destructif conserve l'original et enregistre une copie séparée, toujours réencodée sans métadonnées, y compris lorsque l'original avait été pris en mode Expert.
-- **Choix d'une photo dans l'Atelier** : l'Atelier propose la dernière photo prise avec Prisme et permet d'en choisir une autre via le sélecteur de photos système (Photo Picker). Ce sélecteur n'accorde à Prisme que l'accès à la photo choisie, sans permission de bibliothèque média. La copie retouchée est écrite dans `Pictures/Prisme` via MediaStore.
+- **Photos** : MediaStore, collection Images, dossier relatif `Pictures/Prisme`, fichier `PRISME_yyyyMMdd_HHmmss.jpg`.
+- **Vidéos** : MediaStore, collection Video, dossier relatif `Movies/Prisme`, fichier `PRISME_VIDEO_yyyyMMdd_HHmmss.mp4`.
+- **Écriture** : via MediaStore, sans permission de stockage large.
+- **Galerie** : la vignette en bas à gauche du viseur ouvre une feuille qui interroge MediaStore avec le filtre `RELATIVE_PATH LIKE 'Pictures/Prisme%'`. Sans permission `READ_MEDIA_IMAGES`, Android ne retourne que les fichiers créés par l'application courante. Après désinstallation/réinstallation, les anciennes photos restent dans `Pictures/Prisme` mais n'apparaissent plus dans la galerie de Prisme. Aucune suppression n'est proposée depuis la galerie.
+- **Visionneuse** : le toucher d'une vignette ouvre un dialogue plein écran noir avec l'image en `ContentScale.Fit` et un bouton de fermeture. Aucune donnée n'est copiée ni exportée.
 - **Réglages** : stockage privé de l'application (Jetpack DataStore), non partagé avec d'autres applications.
 - **Cloud** : aucun. Prisme n'effectue aucune sauvegarde ni synchronisation distante.
-- **Sauvegarde Android** : désactivée. Le manifeste déclare `allowBackup="false"` et `fullBackupContent="false"`, et `dataExtractionRules` exclut la racine pour `cloud-backup` et `device-transfer`. Les données privées de Prisme (réglages, bases internes éventuelles) ne sont donc ni sauvegardées dans le cloud Android ni transférées d'appareil à appareil. Contrepartie : une réinstallation perd les réglages. Cette exclusion ne couvre pas les fichiers déposés dans MediaStore.
+- **Sauvegarde Android** : désactivée. Le manifeste déclare `allowBackup="false"` et `fullBackupContent="false"`, et `dataExtractionRules` exclut la racine pour `cloud-backup` et `device-transfer`. Contrepartie : une réinstallation perd les réglages. Cette exclusion ne couvre pas les fichiers déposés dans MediaStore.
 
-## Ce qui n'est pas couvert en v0.1
+## Ce qui n'est pas couvert en v0.2
 
-- **Métadonnées vidéo** : non supprimées. Toute vidéo peut contenir une date, des indications logicielles ou d'appareil, des paramètres d'encodage, etc. Inspecter la vidéo avec `ffprobe` avant de la partager. La suppression est planifiée.
-- **Prévisualisations et miniatures intégrées autres qu'EXIF** : le mode strict vise les miniatures EXIF. Les prévisualisations embarquées dans d'autres conteneurs ou structures (items de prévisualisation HEIF, images secondaires MPF, métadonnées EXIF/XMP dans HEIF, par exemple) ne sont pas garanties couvertes tant qu'elles n'ont pas été vérifiées sur les fichiers réellement produits par Prisme.
-- **Gain maps HDR (Ultra HDR / ISO 21496-1, JPEG_R, XMP associé)** : non gérés en v0.1. Si Prisme produit ou importe un jour des fichiers HDR, le gain map et ses métadonnées techniques sont nécessaires à l'affichage ; leur conservation devra être définie explicitement, y compris en mode strict.
-- **DNG / RAW** : non pris en charge en v0.1. Un DNG est un TIFF riche en métadonnées, souvent avec prévisualisation intégrée : il exigera une politique dédiée et ne devra pas être présenté comme « sans métadonnées » par défaut.
+- **Métadonnées vidéo** : non supprimées. Toute vidéo peut contenir une date, des indications logicielles ou d'appareil, des paramètres d'encodage. Inspecter la vidéo avec `ffprobe` avant de la partager.
+- **Prévisualisations intégrées autres qu'EXIF** : en mode Strict, l'image est réencodée à partir des pixels, donc les miniatures et prévisualisations de la source ne sont pas recopiées. Les formats autres que JPEG ne sont pas pris en charge pour l'instant.
+- **Gain maps HDR (Ultra HDR / ISO 21496-1, JPEG_R, XMP associé)** : non gérés. Si Prisme produit ou importe un jour des fichiers HDR, le gain map et ses métadonnées techniques devront être conservés même en mode Strict.
+- **DNG / RAW** : non pris en charge. Un DNG est un TIFF riche en métadonnées, souvent avec prévisualisation intégrée : il exigera une politique dédiée.
 - **Métadonnées du système de fichiers** : horodatages et noms de fichiers restent visibles localement et lors d'un transfert.
-- **Fichiers déjà enregistrés** : un changement de mode ne nettoie pas les fichiers existants ; les photos prises en mode expert gardent leurs métadonnées.
-- **Partage et aval** : voir « Ce que Prisme ne protège pas » (métadonnées ajoutées par les applications destinataires, synchronisation cloud tierce, etc.).
+- **Fichiers déjà enregistrés** : un changement de mode ne nettoie pas les fichiers existants.
+- **Partage et aval** : voir « Ce que Prisme ne protège pas ».
 - **Sauvegardes et synchronisations tierces** : `allowBackup="false"` ne couvre pas une application tierce à laquelle l'utilisateur donne accès aux médias.
 
 ## Vérifier soi-même
@@ -140,7 +147,7 @@ Le package debug est `dev.spitzerl.prisme.dev` (suffixe `.dev`) ; le package rel
   app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Attendu : `CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION` et `ACCESS_COARSE_LOCATION`, plus la permission signature interne `dev.spitzerl.prisme.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` ajoutée par AndroidX (accordée uniquement aux applications signées avec la même clé). Aucune ligne ne doit mentionner `INTERNET` ou `ACCESS_NETWORK_STATE` : `ACCESS_NETWORK_STATE`, apportée transitivement par `media3-common`, est retirée dans le manifeste avec `tools:node="remove"`. Toute autre permission est un écart à signaler.
+Attendu : `CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION` et `ACCESS_COARSE_LOCATION`, plus la permission signature interne `dev.spitzerl.prisme.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Aucune ligne ne doit mentionner `INTERNET` ou `ACCESS_NETWORK_STATE`. Toute autre permission est un écart à signaler.
 
 ```bash
 find app/build/intermediates -path '*merged*' -name AndroidManifest.xml \
@@ -156,29 +163,21 @@ Aucune sortie attendue.
 
 Aucune sortie attendue (aucun SDK réseau, publicitaire ou analytique).
 
-Pour un APK release déjà installé :
-
-```bash
-adb shell pm path dev.spitzerl.prisme
-adb pull <chemin-retourné> /tmp/opencode/prisme-base.apk
-"$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions /tmp/opencode/prisme-base.apk
-```
-
 ### 2. Permissions à l'exécution
 
-1. Désinstaller l'application (`adb uninstall dev.spitzerl.prisme.dev`), la réinstaller et la lancer : aucune permission ne doit être demandée au lancement.
-2. Ouvrir la caméra : seule `CAMERA` est demandée.
-3. Enregistrer une vidéo avec son : `RECORD_AUDIO` est demandée à ce moment-là.
-4. Activer le mode expert : aucune demande de localisation.
+1. Désinstaller l'application (`adb uninstall dev.spitzerl.prisme.dev`), la réinstaller et la lancer : aucune permission système ne doit être demandée au lancement.
+2. Toucher « Autoriser l'appareil photo » : seule `CAMERA` est demandée.
+3. Passer en mode Vidéo avec son : `RECORD_AUDIO` est demandée à ce moment-là.
+4. Activer le mode Expert : aucune demande de localisation.
 5. Activer l'option position : `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` est demandée à ce moment-là.
-6. Refuser chaque permission : la fonction correspondante doit être indisponible sans plantage, et aucune autre fonction ne doit demander cette permission.
+6. Refuser chaque permission : la fonction correspondante doit être indisponible sans plantage.
 
 ```bash
 adb shell dumpsys package dev.spitzerl.prisme.dev \
   | grep -iE 'CAMERA|RECORD_AUDIO|LOCATION|INTERNET'
 ```
 
-Aucune permission `INTERNET` ne doit apparaître.
+Aucune permission réseau ne doit apparaître.
 
 ### 3. Photos : inspection des métadonnées
 
@@ -189,42 +188,34 @@ exiftool -a -G1 -s /tmp/opencode/prisme-photos/<fichier>.jpg
 exiftool -gps:all -a -G1 /tmp/opencode/prisme-photos/<fichier>.jpg
 ```
 
-- **Mode strict** : aucun groupe EXIF, GPS, XMP, commentaire ni miniature ne doit contenir de donnée. Les champs `File:*` et `System:*` affichés par exiftool décrivent le fichier sur le disque (taille, date de téléchargement après `adb pull`) et ne sont pas embarqués dans l'image.
-- **Orientation** : `exiftool -Orientation -n <fichier>.jpg` ne doit renvoyer aucune valeur ou `1`, et l'image doit s'afficher droite dans une visionneuse neutre (pas seulement dans Prisme).
-- **Miniatures** :
+- **Mode Strict** : aucun groupe EXIF, GPS, XMP, commentaire ni miniature. Les champs `File:*`/`System:*` décrivent le fichier sur le disque et ne sont pas embarqués.
+- **Format 1:1 en Strict** : dimensions carrées, image droite, 0 balise EXIF.
+- **Mode Expert en 4:3 ou 16:9 sans position** : les EXIF techniques réapparaissent, sans GPS.
+- **Mode Expert en 1:1** : la photo carrée est réencodée et ne contient pas d'EXIF.
+- **Mode Expert avec position** : les coordonnées GPS sont présentes lorsque le fix a abouti.
 
-  ```bash
-  exiftool -ThumbnailImage -PreviewImage -b /tmp/opencode/prisme-photos/<fichier>.jpg | wc -c
-  ```
-
-  Attendu : `0`.
-- **Mode expert sans position** : les métadonnées EXIF réapparaissent, sans GPS.
-- **Mode expert avec position** : les coordonnées GPS sont présentes.
-- **Copie de l'éditeur** : appliquer un filtre et enregistrer une copie ; vérifier que la copie ne contient aucune métadonnée (elle est toujours réencodée sans EXIF, quel que soit le mode) et que l'original est inchangé.
-
-### 4. Vidéos : ce qui reste en v0.1
+### 4. Vidéos : ce qui reste en v0.2
 
 ```bash
 adb shell ls -l /sdcard/Movies/Prisme/
 adb pull /sdcard/Movies/Prisme/ /tmp/opencode/prisme-videos/
 ffprobe -v error -show_entries format_tags:stream_tags -of default=nw=1 \
   /tmp/opencode/prisme-videos/<fichier>.mp4
-ffprobe -v error -show_format -show_streams -of json \
-  /tmp/opencode/prisme-videos/<fichier>.mp4
 ```
 
-En v0.1, la présence de tags est attendue (par exemple `creation_time`, indications logicielles ou d'appareil, selon le pipeline d'encodage) : c'est la limite connue. Relever ce qui est présent avant de partager une vidéo sensible.
+La présence de tags (`creation_time`, etc.) est attendue : c'est la limite connue. Relever ce qui est présent avant de partager une vidéo sensible.
 
-### 5. Test en mode avion
+### 5. Galerie
 
-1. Activer le mode avion (Wi-Fi et données mobiles coupés).
-2. Effacer les données de l'application ou la réinstaller, puis la lancer.
-3. Dérouler le parcours complet : capture photo en mode strict, vidéo avec son, filtre puis copie, modification de réglages, bascule en mode expert, retour en mode strict.
-4. Vérifier qu'aucune étape n'exige le réseau, n'affiche d'erreur réseau ni ne demande de compte ou de connexion.
+- Après une photo, la vignette en bas à gauche affiche la photo.
+- Toucher la vignette ouvre la feuille « Galerie » avec les photos de l'installation courante.
+- Toucher une vignette ouvre la visionneuse plein écran ; aucun bouton de retouche, de filtre, de suppression ou de partage n'est présent.
+- Aucune permission de stockage ou de bibliothèque média n'est demandée.
 
-Le mode avion confirme que l'application fonctionne hors ligne et qu'aucune fonction n'en dépend. La preuve structurelle de l'absence de réseau reste l'absence de permission `INTERNET` dans le manifeste fusionné : sans elle, Android refuse les sockets réseau à l'application.
+### 6. Mode avion et sauvegarde
 
-### 6. Sauvegarde désactivée
+1. Activer le mode avion, effacer les données de l'application, la relancer et dérouler photo, vidéo, formats, zoom et galerie : aucune étape ne doit exiger le réseau.
+2. La preuve structurelle reste l'absence de permission réseau dans le manifeste fusionné.
 
 ```bash
 "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree \
@@ -232,16 +223,14 @@ Le mode avion confirme que l'application fonctionne hors ligne et qu'aucune fonc
   | grep -Ei 'allowBackup|fullBackupContent|dataExtractionRules'
 ```
 
-Attendu : `allowBackup` à `false` (valeur `0x0`), `fullBackupContent` à `false`, et `dataExtractionRules` pointant vers `@xml/data_extraction_rules`. Vérifier aussi dans `app/src/main/res/xml/data_extraction_rules.xml` que `cloud-backup` et `device-transfer` excluent la racine.
+Attendu : `allowBackup` à `false`, `fullBackupContent` à `false`, et `dataExtractionRules` pointant vers `@xml/data_extraction_rules`.
 
-### 7. Partage (contrôle de l'aval)
+## À vérifier sur le build final
 
-Partager une photo stricte vers une autre application, puis inspecter le fichier reçu avec `exiftool` : les métadonnées éventuellement présentes à l'arrivée proviennent de l'application destinataire ou du ré-encodage, pas de Prisme.
-
-## À vérifier sur le build final v0.1
-
-- Les quatre permissions effectivement déclarées et l'absence de `INTERNET` dans le manifeste fusionné.
+- Les quatre permissions fonctionnelles, la permission signature AndroidX et l'absence de toute permission réseau.
 - Le moment réel des demandes de permission (caméra, micro, localisation).
-- L'absence de balises EXIF, GPS, XMP, commentaires et miniatures sur une photo produite dans chaque mode, ainsi que sur les copies de l'éditeur.
+- L'absence de balises EXIF, GPS, XMP, commentaires et miniatures sur une photo Strict en 4:3, 1:1 et 16:9.
+- Le comportement Expert en 4:3 / 16:9 (EXIF conservés) et en 1:1 (réencodé).
+- Le fix GPS réel en mode Expert + position sur Pixel 9.
 - Le contenu réel des conteneurs vidéo avec `ffprobe`.
-- La présence éventuelle de prévisualisations intégrées ou de métadonnées HDR dans les fichiers réellement produits.
+- La portée de la galerie après réinstallation (photos de l'installation courante uniquement).

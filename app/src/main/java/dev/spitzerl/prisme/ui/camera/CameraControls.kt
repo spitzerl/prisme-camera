@@ -3,9 +3,9 @@
 package dev.spitzerl.prisme.ui.camera
 
 import android.net.Uri
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -15,8 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,49 +23,35 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Cameraswitch
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FlashAuto
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberSliderState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,8 +62,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -86,116 +74,113 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.spitzerl.prisme.R
 import dev.spitzerl.prisme.camera.CaptureMode
 import dev.spitzerl.prisme.camera.RecordingState
+import dev.spitzerl.prisme.camera.ZoomMath
 import dev.spitzerl.prisme.camera.ZoomRange
 import dev.spitzerl.prisme.data.PhotoStore
-import dev.spitzerl.prisme.imaging.FilterEngine
-import dev.spitzerl.prisme.imaging.FilterId
 import dev.spitzerl.prisme.settings.FlashSetting
-import dev.spitzerl.prisme.settings.MetadataMode
+import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.TimerSetting
-import dev.spitzerl.prisme.ui.components.FilterSwatch
-import dev.spitzerl.prisme.ui.components.descriptionRes
 import dev.spitzerl.prisme.ui.components.labelRes
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
-
-private val CameraGlass = Color(0xFF0B0F0D).copy(alpha = 0.48f)
-private val CameraGlassStrong = Color(0xFF0B0F0D).copy(alpha = 0.66f)
-private val CameraStroke = Color.White.copy(alpha = 0.16f)
-private val CameraWhite = Color(0xFFF7FAF7)
-private val RecordRed = Color(0xFFFF5D63)
 
 @Composable
 internal fun CameraTopBar(
     mode: CaptureMode,
-    metadataMode: MetadataMode,
     flash: FlashSetting,
     timer: TimerSetting,
-    filterId: FilterId,
+    ratio: PhotoRatio,
     audioEnabled: Boolean,
     recording: RecordingState,
     enabled: Boolean,
     onOpenSettings: () -> Unit,
     onCycleFlash: () -> Unit,
     onCycleTimer: () -> Unit,
-    onOpenFilters: () -> Unit,
+    onCycleRatio: () -> Unit,
     onToggleAudio: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         GlassIconButton(
             icon = Icons.Rounded.Tune,
-            contentDescription = stringResourceCompat(R.string.cd_settings),
+            contentDescription = stringResource(R.string.cd_settings),
             onClick = onOpenSettings,
             enabled = enabled,
+            modifier = Modifier.align(Alignment.CenterStart),
         )
-        Spacer(Modifier.width(6.dp))
         if (recording.isRecording) {
-            RecordingPill(recording.elapsedMillis)
-        } else {
-            PrivacyPill(metadataMode)
+            RecordingPill(
+                elapsedMillis = recording.elapsedMillis,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
-        Spacer(Modifier.weight(1f))
-        when (mode) {
-            CaptureMode.PHOTO -> {
-                GlassIconButton(
-                    icon = flash.icon(),
-                    contentDescription = stringResourceCompat(R.string.cd_flash, flash.label()),
-                    onClick = onCycleFlash,
-                    enabled = enabled,
-                )
-                Spacer(Modifier.width(4.dp))
-                GlassIconButton(
-                    icon = Icons.Rounded.Timer,
-                    contentDescription = stringResourceCompat(R.string.cd_timer, timer.label()),
-                    onClick = onCycleTimer,
-                    enabled = enabled,
-                    badge = timer.badge(),
-                )
-                Spacer(Modifier.width(4.dp))
-                GlassIconButton(
-                    icon = Icons.Rounded.AutoAwesome,
-                    contentDescription = stringResourceCompat(R.string.cd_effects),
-                    onClick = onOpenFilters,
-                    enabled = enabled,
-                    dot = filterId != FilterId.NONE,
-                )
-            }
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            when (mode) {
+                CaptureMode.PHOTO -> {
+                    GlassIconButton(
+                        icon = flash.icon(),
+                        contentDescription = stringResource(R.string.cd_flash, flash.label()),
+                        onClick = onCycleFlash,
+                        enabled = enabled,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    GlassIconButton(
+                        icon = Icons.Rounded.Timer,
+                        contentDescription = stringResource(R.string.cd_timer, timer.label()),
+                        onClick = onCycleTimer,
+                        enabled = enabled,
+                        badge = timer.badge(),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    GlassIconButton(
+                        icon = Icons.Rounded.AspectRatio,
+                        contentDescription = stringResource(R.string.cd_ratio, stringResource(ratio.labelRes())),
+                        onClick = onCycleRatio,
+                        enabled = enabled,
+                        badge = stringResource(ratio.labelRes()),
+                    )
+                }
 
-            CaptureMode.VIDEO -> {
-                GlassIconButton(
-                    icon = if (audioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                    contentDescription = stringResourceCompat(R.string.setting_record_audio_title),
-                    onClick = onToggleAudio,
-                    enabled = enabled,
-                    dot = audioEnabled,
-                )
+                CaptureMode.VIDEO -> {
+                    GlassIconButton(
+                        icon = if (audioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                        contentDescription = stringResource(R.string.setting_record_audio_title),
+                        onClick = onToggleAudio,
+                        enabled = enabled,
+                        dot = audioEnabled,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RecordingPill(elapsedMillis: Long) {
+private fun RecordingPill(
+    elapsedMillis: Long,
+    modifier: Modifier = Modifier,
+) {
     val totalSeconds = (elapsedMillis / 1000L).coerceAtLeast(0L)
     val label = String.format(Locale.ROOT, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
     Surface(
         shape = CircleShape,
         color = CameraGlassStrong,
         border = BorderStroke(1.dp, CameraStroke),
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -218,36 +203,6 @@ private fun RecordingPill(elapsedMillis: Long) {
 }
 
 @Composable
-private fun PrivacyPill(metadataMode: MetadataMode) {
-    val strict = metadataMode == MetadataMode.STRICT
-    val tint = if (strict) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-    Surface(
-        shape = CircleShape,
-        color = CameraGlass,
-        border = BorderStroke(1.dp, CameraStroke),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = if (strict) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(15.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringResourceCompat(if (strict) R.string.privacy_chip_strict else R.string.privacy_chip_expert),
-                color = CameraWhite,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
 internal fun GlassIconButton(
     icon: ImageVector,
     contentDescription: String,
@@ -257,17 +212,13 @@ internal fun GlassIconButton(
     dot: Boolean = false,
     badge: String? = null,
 ) {
+    val badgeSize = with(LocalDensity.current) { 8.dp.toSp() }
+    val badgeLineHeight = with(LocalDensity.current) { 10.dp.toSp() }
     Box(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            )
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
@@ -290,20 +241,21 @@ internal fun GlassIconButton(
                             .align(Alignment.TopEnd)
                             .padding(top = 8.dp, end = 8.dp)
                             .size(6.dp)
-                            .background(MaterialTheme.colorScheme.secondary, CircleShape),
+                            .background(CameraWarm, CircleShape),
                     )
                 }
                 if (badge != null) {
                     Text(
                         text = badge,
-                        color = CameraGlassStrong,
+                        color = Color(0xFF0B0F0D),
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 9.sp,
+                        fontSize = badgeSize,
+                        lineHeight = badgeLineHeight,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 3.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-                            .padding(horizontal = 4.dp),
+                            .background(CameraAccent, RoundedCornerShape(50))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
                     )
                 }
             }
@@ -316,12 +268,23 @@ internal fun ZoomSelector(
     zoom: ZoomRange,
     enabled: Boolean,
     onSelect: (Float) -> Unit,
+    onDialStart: (Float) -> Unit,
+    onDialDrag: (Float) -> Unit,
+    onDialEnd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val presets = remember(zoom.min, zoom.max) {
         listOf(0.5f, 1f, 2f, 5f).filter { it >= zoom.min - 0.05f && it <= zoom.max + 0.05f }
     }
     if (presets.isEmpty()) return
+    val currentZoom by rememberUpdatedState(zoom)
+    val selectPreset by rememberUpdatedState(onSelect)
+    val startDial by rememberUpdatedState(onDialStart)
+    val dragDial by rememberUpdatedState(onDialDrag)
+    val endDial by rememberUpdatedState(onDialEnd)
+    val density = LocalDensity.current
+    val dragRangePx = with(density) { 260.dp.toPx() }
+
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -337,30 +300,44 @@ internal fun ZoomSelector(
                 targetValue = if (selected) Color(0xFF0B0F0D) else CameraWhite,
                 label = "zoomChipForeground",
             )
+            val ratioLabel = formatZoomShort(ratio) + "×"
+            val zoomDescription = stringResource(R.string.cd_zoom_preset, ratioLabel)
             Surface(
                 shape = CircleShape,
                 color = background,
                 border = if (selected) null else BorderStroke(1.dp, CameraStroke),
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(
-                        enabled = enabled,
-                        role = Role.Button,
-                        onClick = { onSelect(ratio) },
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ),
             ) {
-                Text(
-                    text = stringResourceCompat(
-                        R.string.zoom_preset,
-                        String.format(Locale.FRANCE, "%.1f", ratio).removeSuffix(",0"),
-                    ),
-                    color = if (enabled) foreground else foreground.copy(alpha = 0.45f),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .clickable(enabled = enabled, role = Role.Button) { selectPreset(ratio) }
+                        .pointerInput(enabled, zoom.min, zoom.max) {
+                            if (!enabled) return@pointerInput
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    val current = currentZoom
+                                    startDial(ZoomMath.toFraction(current.current, current.min, current.max))
+                                },
+                                onDragEnd = { endDial() },
+                                onDragCancel = { endDial() },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragDial(dragAmount.x / dragRangePx)
+                                },
+                            )
+                        }
+                        .semantics { contentDescription = zoomDescription }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = ratioLabel,
+                        color = if (enabled) foreground else foreground.copy(alpha = 0.45f),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
@@ -386,21 +363,15 @@ internal fun ShutterButton(
     )
     val innerShape = if (isRecording) RoundedCornerShape(10.dp) else CircleShape
     val description = when {
-        isRecording -> stringResourceCompat(R.string.cd_stop_video)
-        mode == CaptureMode.VIDEO -> stringResourceCompat(R.string.cd_shutter_video)
-        else -> stringResourceCompat(R.string.cd_shutter_photo)
+        isRecording -> stringResource(R.string.cd_stop_video)
+        mode == CaptureMode.VIDEO -> stringResource(R.string.cd_shutter_video)
+        else -> stringResource(R.string.cd_shutter_photo)
     }
     Box(
         modifier = modifier
             .size(88.dp)
             .clip(CircleShape)
-            .clickable(
-                enabled = enabled && !busy,
-                role = Role.Button,
-                onClick = onClick,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            )
+            .clickable(enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
@@ -437,24 +408,20 @@ internal fun GalleryThumbnail(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val resources = LocalResources.current
+    val galleryLabel = stringResource(R.string.cd_gallery)
     val thumbnail by produceState<ImageBitmap?>(initialValue = null, key1 = latestUri) {
         value = latestUri?.let { uri ->
-            runCatching { photoStore.loadBitmap(uri, maxDimension = 192)?.asImageBitmap() }.getOrNull()
+            withContext(Dispatchers.IO) {
+                runCatching { photoStore.loadBitmap(uri, maxDimension = 192)?.asImageBitmap() }.getOrNull()
+            }
         }
     }
     Box(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            )
-            .semantics { contentDescription = resources.getString(R.string.cd_gallery) },
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = galleryLabel },
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -494,7 +461,7 @@ internal fun SwitchCameraButton(
 ) {
     GlassIconButton(
         icon = Icons.Rounded.Cameraswitch,
-        contentDescription = stringResourceCompat(R.string.cd_switch_camera),
+        contentDescription = stringResource(R.string.cd_switch_camera),
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
@@ -506,7 +473,6 @@ internal fun ModeSelector(
     selectedMode: CaptureMode,
     enabled: Boolean,
     onSelectMode: (CaptureMode) -> Unit,
-    onSelectStudio: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -520,22 +486,16 @@ internal fun ModeSelector(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ModeItem(
-                label = stringResourceCompat(R.string.mode_photo),
+                label = stringResource(R.string.mode_photo),
                 selected = selectedMode == CaptureMode.PHOTO,
                 enabled = enabled,
                 onClick = { onSelectMode(CaptureMode.PHOTO) },
             )
             ModeItem(
-                label = stringResourceCompat(R.string.mode_video),
+                label = stringResource(R.string.mode_video),
                 selected = selectedMode == CaptureMode.VIDEO,
                 enabled = enabled,
                 onClick = { onSelectMode(CaptureMode.VIDEO) },
-            )
-            ModeItem(
-                label = stringResourceCompat(R.string.mode_studio),
-                selected = false,
-                enabled = enabled,
-                onClick = onSelectStudio,
             )
         }
     }
@@ -558,16 +518,11 @@ private fun ModeItem(
     )
     Box(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clip(CircleShape)
             .background(background)
-            .clickable(
-                enabled = enabled,
-                role = Role.Tab,
-                onClick = onClick,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            )
-            .padding(horizontal = 17.dp, vertical = 9.dp),
+            .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -576,35 +531,6 @@ private fun ModeItem(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
         )
-    }
-}
-
-@Composable
-internal fun ActiveFilterIndicator(
-    filterId: FilterId?,
-    intensity: Float,
-    modifier: Modifier = Modifier,
-) {
-    if (filterId == null || filterId == FilterId.NONE) return
-    val percent = (intensity.coerceIn(0f, 1f) * 100f).toInt()
-    Surface(
-        shape = CircleShape,
-        color = CameraGlass,
-        border = BorderStroke(1.dp, CameraStroke),
-        modifier = modifier,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FilterSwatch(id = filterId, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringResourceCompat(R.string.active_filter_indicator, stringResourceCompat(filterId.labelRes()), percent),
-                color = CameraWhite,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
     }
 }
 
@@ -631,7 +557,7 @@ internal fun FocusRing(
 ) {
     val scale = remember(trigger) { Animatable(1.35f) }
     val alpha = remember(trigger) { Animatable(1f) }
-    androidx.compose.runtime.LaunchedEffect(trigger) {
+    LaunchedEffect(trigger) {
         scale.animateTo(1f, animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f))
         alpha.animateTo(0f, animationSpec = tween(durationMillis = 500, delayMillis = 450))
         onFinished()
@@ -652,7 +578,7 @@ internal fun CountdownOverlay(
     seconds: Int,
     modifier: Modifier = Modifier,
 ) {
-    val description = stringResourceCompat(R.string.timer_accessibility, seconds)
+    val description = stringResource(R.string.timer_accessibility, seconds)
     Box(
         modifier = modifier
             .background(Color.Black.copy(alpha = 0.5f))
@@ -679,195 +605,6 @@ internal fun CountdownOverlay(
     }
 }
 
-@Composable
-internal fun FilterSheet(
-    selected: FilterId,
-    intensity: Float,
-    onSelect: (FilterId) -> Unit,
-    onIntensityCommit: (Float) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    var localIntensity by remember(selected, intensity) { mutableFloatStateOf(intensity) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp)
-                .padding(bottom = 22.dp),
-        ) {
-            Text(
-                text = stringResourceCompat(R.string.filter_sheet_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResourceCompat(R.string.filter_sheet_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(16.dp))
-            FilterEngine.availableIds.forEach { id ->
-                FilterRow(
-                    id = id,
-                    selected = id == selected,
-                    onClick = { onSelect(id) },
-                )
-            }
-            if (selected != FilterId.NONE) {
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResourceCompat(R.string.filter_intensity),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        text = stringResourceCompat(R.string.filter_intensity_percent, (localIntensity * 100f).toInt()),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                val intensityState = rememberSliderState(localIntensity, 0, 0f..1f)
-                LaunchedEffect(localIntensity) {
-                    if (intensityState.value != localIntensity) intensityState.value = localIntensity
-                }
-                Slider(
-                    state = intensityState,
-                    onValueChange = { localIntensity = it },
-                    onValueChangeFinished = { onIntensityCommit(localIntensity) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        if (!sheetState.isVisible) onDismiss()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResourceCompat(R.string.filter_done))
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterRow(
-    id: FilterId,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FilterSwatch(id = id, selected = selected)
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResourceCompat(id.labelRes()),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResourceCompat(id.descriptionRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (selected) {
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun FilterSelectionStrip(
-    selected: FilterId,
-    onSelect: (FilterId) -> Unit,
-    modifier: Modifier = Modifier,
-    itemSize: Dp = 60.dp,
-) {
-    Row(
-        modifier = modifier.horizontalScrollCompat(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        FilterEngine.availableIds.forEach { id ->
-            val isSelected = id == selected
-            val borderColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                label = "filterStripBorder",
-            )
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(itemSize + 4.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable(
-                        onClick = { onSelect(id) },
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    )
-                    .padding(vertical = 4.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .border(2.dp, borderColor, CircleShape)
-                        .padding(3.dp),
-                ) {
-                    FilterSwatch(id = id, modifier = Modifier.size(itemSize - 10.dp))
-                }
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text = stringResourceCompat(id.labelRes()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Modifier.horizontalScrollCompat(): Modifier =
-    this.then(Modifier.horizontalScroll(rememberScrollState()))
-
 private fun FlashSetting.icon(): ImageVector = when (this) {
     FlashSetting.AUTO -> Icons.Rounded.FlashAuto
     FlashSetting.ON -> Icons.Rounded.FlashOn
@@ -875,7 +612,7 @@ private fun FlashSetting.icon(): ImageVector = when (this) {
 }
 
 @Composable
-private fun FlashSetting.label(): String = stringResourceCompat(
+private fun FlashSetting.label(): String = stringResource(
     when (this) {
         FlashSetting.AUTO -> R.string.flash_auto
         FlashSetting.ON -> R.string.flash_on
@@ -884,7 +621,7 @@ private fun FlashSetting.label(): String = stringResourceCompat(
 )
 
 @Composable
-private fun TimerSetting.label(): String = stringResourceCompat(
+private fun TimerSetting.label(): String = stringResource(
     when (this) {
         TimerSetting.OFF -> R.string.timer_off
         TimerSetting.THREE -> R.string.timer_3
@@ -892,13 +629,8 @@ private fun TimerSetting.label(): String = stringResourceCompat(
     },
 )
 
-@Composable
 private fun TimerSetting.badge(): String? = when (this) {
     TimerSetting.OFF -> null
     TimerSetting.THREE -> "3"
     TimerSetting.TEN -> "10"
 }
-
-@Composable
-internal fun stringResourceCompat(id: Int, vararg args: Any): String =
-    androidx.compose.ui.res.stringResource(id, *args)

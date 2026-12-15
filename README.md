@@ -2,29 +2,35 @@
 
 [![CI](https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml/badge.svg)](https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml)
 
-**La photo, sans traces.** Une caméra Android privée, pensée d'abord pour le **Google Pixel 9 sous GrapheneOS**, avec une interface **Material 3 Expressive**.
+**La photo, sans traces.** Une caméra Android privée, pensée d'abord pour le **Google Pixel 9 sous GrapheneOS**, avec une interface **Material 3 Expressive** volontairement simple.
 
-> **État : v0.1.0 en développement.** Le socle caméra, les réglages, la confidentialité par défaut et l'atelier de filtres sont implémentés. Les fonctions computationnelles avancées (HDR multi-images, mode Nuit, RAW, 50 Mpx, portrait, 4K60) sont planifiées et ne sont pas présentées comme disponibles. Voir [la feuille de route](#feuille-de-route) et [`docs/PARITY.md`](docs/PARITY.md).
+> **État : v0.2.0.** Interface simplifiée : plus de filtres ni d'atelier de retouche, un viseur cadré en 4:3 / 1:1 / 16:9, un réglage précis du zoom au demi-cercle et une galerie en lecture seule des photos prises. Les fonctions computationnelles avancées (HDR multi-images, mode Nuit, RAW, 50 Mpx, portrait, 4K60) restent planifiées. Voir [la feuille de route](#feuille-de-route) et [`docs/PARITY.md`](docs/PARITY.md).
 
 ## Aperçu
 
-| Accueil | Réglages | Atelier |
-|---|---|---|
-| ![Écran d'accueil et demande de permission caméra](docs/screenshots/accueil.png) | ![Réglages Material 3 Expressive](docs/screenshots/reglages.png) | ![Atelier de filtres non destructif](docs/screenshots/atelier.png) |
+| Accueil | Viseur 4:3 |
+|---|---|
+| ![Écran d'accueil et demande de permission caméra](docs/screenshots/accueil.png) | ![Viseur 4:3 avec bandes noires et boutons paramètres, flash, minuteur, format](docs/screenshots/viseur.png) |
+| **Zoom précis** | **Galerie** |
+| ![Demi-cercle de réglage précis du zoom pendant un appui long](docs/screenshots/zoom.png) | ![Mini-galerie en lecture seule des photos prises](docs/screenshots/galerie.png) |
+| **Réglages** | |
+| ![Réglages Material 3 Expressive](docs/screenshots/reglages.png) | |
 
 *Captures réelles sur émulateur Android 16 (profil Pixel 9, caméra émulée). Les teintes bleutées viennent des couleurs dynamiques Material You de l'émulateur ; sans couleurs dynamiques, Prisme utilise sa palette mint, ambre et violet.*
 
 ## Ce que fait Prisme
 
-| Domaine | Disponible en v0.1 | Limites connues |
+| Domaine | Disponible en v0.2 | Limites connues |
 |---|---|---|
-| **Photo** | Capture CameraX, mise au point au toucher, zoom par pincement et paliers 0,5× / 1× / 2× (+ 5× si la plage caméra l'expose), flash auto/activé/désactivé, minuteur 3 s / 10 s, grille, passage avant/arrière | Pas de HDR multi-images, pas de mode Nuit, pas de RAW/DNG, pas de 50 Mpx, pas de portrait, pas de macro dédiée |
+| **Photo** | Capture CameraX, mise au point au toucher, flash auto/activé/désactivé, minuteur 3 s / 10 s, grille, passage avant/arrière | Pas de HDR multi-images, pas de mode Nuit, pas de RAW/DNG, pas de 50 Mpx, pas de portrait |
+| **Format** | 4:3, 1:1 et 16:9, sélectionnables depuis le bouton en haut du viseur ou les réglages. Le 4:3 et le 1:1 s'affichent entre des bandes noires haut et bas ; la photo est recadrée au format choisi (le 1:1 est recadré au centre) | Le 16:9 laisse les commandes recouvrir le bas du viseur avec un dégradé de lisibilité |
+| **Zoom** | Paliers 0,5× / 1× / 2× / 5× selon la plage exposée, pincement sur le viseur. **Appui long sur un palier puis glissement horizontal** : un demi-cercle apparaît pour ajuster précisément le zoom sur une échelle logarithmique | Au-delà de 2×, zoom numérique sans Super Res Zoom |
+| **Galerie** | La vignette en bas à gauche affiche la dernière photo. Elle ouvre une galerie en lecture seule des photos prises avec Prisme (grille de vignettes, visionneuse plein écran) | Pas de retouche, pas de filtres, pas de partage intégré ; après réinstallation, seules les photos créées par la nouvelle installation sont listées (pas de permission de bibliothèque média) |
 | **Vidéo** | Enregistrement Full HD ou 4K selon l'objectif, avec ou sans son, minuteur d'enregistrement, arrêt par le bouton ou Retour | Pas de 4K60, pas de ralenti, pas de HDR vidéo, pas de nettoyage des métadonnées vidéo |
-| **Filtres** | Six ambiances (`Original`, `Solaire`, `Argent`, `Boréal`, `Film`, `Prisme`) applicables à la capture, avec intensité ; atelier non destructif sur la dernière photo ou une photo choisie via le sélecteur système (avant/après, copie séparée) | Traitement sur le CPU en v0.1 ; pas de filtres en direct dans le viseur, pas de filtres vidéo |
-| **Confidentialité** | Mode **Strict** par défaut (photo réencodée sans EXIF/GPS/XMP), mode **Expert** opt-in, position uniquement en Expert + permission, aucune permission réseau | Les vidéos conservent leurs métadonnées de conteneur en v0.1 ; les copies de l'atelier sont toujours réencodées sans métadonnées |
-| **Interface** | Material 3 Expressive, couleurs dynamiques Material You, thème clair/sombre/système, ressource Manrope pour la typographie, écran de réglages complet et écran de parité | Interface en français uniquement ; orientation portrait fixe |
-| **Stockage** | MediaStore : `Pictures/Prisme` pour les photos et copies, `Movies/Prisme` pour les vidéos. Aucune permission de stockage large | Les fichiers restent lisibles par les autres applications ayant accès aux médias |
-| **Appareils** | Cible de référence : **Pixel 9** sous GrapheneOS | Non validé sur matériel Pixel 9 à ce stade ; les autres Pixel et appareils sont hors périmètre v0.1 |
+| **Confidentialité** | Mode **Strict** par défaut (photo réencodée sans EXIF/GPS/XMP), mode **Expert** opt-in, position uniquement en Expert + permission, aucune permission réseau | Les vidéos conservent leurs métadonnées de conteneur ; en mode Expert, un recadrage 1:1 est réencodé et perd ses EXIF |
+| **Interface** | Material 3 Expressive, couleurs dynamiques Material You, thème clair/sombre/système, Manrope, en-tête limité à **paramètres, flash, minuteur et format**, modes `Photo · Vidéo` | Interface en français uniquement ; orientation portrait fixe |
+| **Stockage** | MediaStore : `Pictures/Prisme` pour les photos, `Movies/Prisme` pour les vidéos. Aucune permission de stockage large | Les fichiers restent lisibles par les autres applications ayant accès aux médias |
+| **Appareils** | Cible de référence : **Pixel 9** sous GrapheneOS | Non validé sur matériel Pixel 9 à ce stade ; les autres Pixel et appareils sont hors périmètre |
 
 ### Ce que Prisme n'essaie pas de faire
 
@@ -51,11 +57,10 @@ Aucune autre permission sensible n'est demandée. Une permission signature inter
 
 | Mode | Traitement |
 |---|---|
-| **Strict** (défaut) | La photo est décodée, orientée, éventuellement filtrée, puis réencodée en JPEG. Aucun EXIF, GPS, XMP, commentaire ou miniature n'est écrit. La position est désactivée de force. |
-| **Expert** | Sans filtre, le JPEG brut de la caméra est conservé tel quel (EXIF techniques compris). Avec un filtre, l'image est réencodée, donc nettoyée. La position reste désactivée sauf activation explicite. |
-| **Atelier** | Chaque copie est réencodée à partir des pixels et enregistrée sans EXIF. L'original n'est jamais modifié. |
+| **Strict** (défaut) | La photo est décodée, orientée, recadrée si besoin, puis réencodée en JPEG. Aucun EXIF, GPS, XMP, commentaire ou miniature n'est écrit. La position est désactivée de force. |
+| **Expert** | En 4:3 ou 16:9, le JPEG brut de la caméra est conservé tel quel (EXIF techniques compris). En 1:1, le recadrage centré impose un réencodage : la photo perd ses EXIF. La position reste désactivée sauf activation explicite. |
 
-**Limite v0.1 :** les vidéos ne sont pas encore nettoyées. Leur conteneur MP4 peut contenir date de création, logiciel, paramètres d'encodage ou position. Le remuxage est planifié.
+**Limite v0.2 :** les vidéos ne sont pas encore nettoyées. Leur conteneur MP4 peut contenir date de création, logiciel, paramètres d'encodage ou position. Le remuxage est planifié.
 
 ### Vérifier soi-même
 
@@ -71,30 +76,30 @@ Le mode avion ne doit gêner aucune fonction. Les sauvegardes Android sont désa
 
 ## Design
 
-- **Material 3 Expressive** via Compose Material 3 `1.5.0` : thème expressif, formes généreuses, composants sélectionnables en pilule, mouvement expressif, couleurs dynamiques Material You.
-- **Viseur plein écran** toujours sombre, avec dégradés de lisibilité, commandes en verre sombre et accent mint/ambre/violet.
-- **Hiérarchie** : statut de confidentialité et réglages en haut ; zoom, filtres actifs, déclencheur, galerie et changement d'objectif en bas ; sélecteur `Photo · Vidéo · Atelier`.
-- **Atelier** : aperçu de la dernière photo sur fond encre, bande de filtres, curseur d'intensité, comparaison maintenue et enregistrement d'une copie.
-- **Typographie** : Manrope (instances statiques 400 à 800 générées depuis la police variable, licence OFL) pour les titres et libellés, avec les tailles et graisses Material 3 Expressive.
+- **Material 3 Expressive** via Compose Material 3 `1.5.0` : thème expressif, formes en pilule, mouvement expressif, couleurs dynamiques Material You et palette de secours mint / ambre / violet.
+- **Un seul objectif par écran.** Le viseur noir et blanc cassé reste la surface principale ; l'en-tête ne contient que les quatre commandes demandées : **paramètres, flash, minuteur, format** (`4:3`, `1:1`, `16:9`). En vidéo, l'en-tête se réduit aux paramètres et au son.
+- **Cadrage honnête.** Le format 4:3 (par défaut) et le 1:1 sont affichés entre des bandes noires, avec les commandes dans ces bandes ; le 16:9 occupe toute la largeur et laisse les commandes flotter sur un dégradé. Le cadre du viseur est calculé à partir de l'espace réellement disponible entre les barres.
+- **Zoom précis au demi-cercle.** Un appui long sur un palier de zoom ouvre un cadran en demi-cercle : arc de 180°, graduations, pouce, valeur courante et bornes min/max. Le glissement horizontal fait tourner le pouce sur l'arc selon une échelle logarithmique (plus de précision autour de 0,5×–2×). Un appui simple reste un saut direct au palier.
+- **Mini-galerie sans ambiguïté.** La vignette circulaire en bas à gauche montre la dernière photo ; elle ouvre une feuille de galerie en lecture seule, avec grille de vignettes et visionneuse plein écran. Aucun mode Atelier, aucun filtre.
+- **Typographie** : Manrope (instances statiques 400 à 800, licence OFL) pour les titres et libellés.
 
 ## Architecture
 
 ```
 app/src/main/java/dev/spitzerl/prisme/
-├── camera/      CameraBinder : liaison CameraX, photo, vidéo, zoom, mise au point
+├── camera/      CameraBinder, PreviewLayout, ZoomMath : liaison CameraX, cadrage, zoom
 ├── data/        PhotoStore + MediaStorePhotoStore : écriture et lecture MediaStore
-├── imaging/     FilterEngine : moteur colorimétrique pur Kotlin, testé en JVM
 ├── privacy/     PhotoProcessor, AndroidLocationSource : politique de métadonnées
-├── settings/    AppSettings + DataStoreSettingsRepository
+├── settings/    AppSettings, PhotoRatio + DataStoreSettingsRepository
 ├── core/        AppContainer : graphe de dépendances manuel
-└── ui/          Compose : camera, studio, settings, parity, theme, components
+└── ui/          Compose : camera, gallery, settings, parity, theme, components
 ```
 
 Choix structurants :
 
 - **CameraX `1.7.0`** pour le viseur, `ImageCapture` et `VideoCapture` ; pas de fork de GrapheneOS Camera.
-- **Pipeline photo maîtrisé** : la capture photo arrive en mémoire, passe par `PhotoProcessor`, puis est écrite dans MediaStore. C'est ce qui permet de garantir le mode Strict et les filtres sans modifier l'original.
-- **Moteur de filtres pur** : `FilterEngine.render(pixels, width, height, id, intensity)` travaille sur un `IntArray` ARGB, sans dépendance Android, avec LUT sRGB linéaire, balance des blancs, saturation préservant la luminance, contraste, split-toning, vignettage et grain déterministe. 15 tests JVM couvrent les invariants.
+- **Pipeline photo maîtrisé** : la capture arrive en mémoire, passe par `PhotoProcessor`, puis est écrite dans MediaStore. Le mode Strict garantit le réencodage sans EXIF ; le recadrage 1:1 est appliqué au centre après orientation.
+- **Géométrie testée** : `PreviewLayout.frame(...)` place le viseur 4:3 / 1:1 entre les barres et laisse le 16:9 déborder sous les commandes. `ZoomMath.toFraction` / `fromFraction` convertissent entre ratio et position 0..1 sur le demi-cercle.
 - **Réglages réactifs** : DataStore expose un `Flow<AppSettings>` ; les écrans se recomposent et le mode Strict force la position à `false` même si une valeur incohérente était stockée.
 - **Permissions au bon moment** : caméra sur l'écran d'accueil, micro au passage en vidéo, localisation seulement en Expert + position.
 - **Aucun DI lourd ni navigation tierce** : `AppContainer`, état d'écran Compose et `BackHandler` suffisent pour cette taille.
@@ -152,36 +157,39 @@ Le projet produit un APK release **non signé** (`app/build/outputs/apk/release/
 
 | Vérification | Résultat |
 |---|---|
-| `FilterEngineTest` (15 tests : no-op, alpha, monochromie, déterminisme, look par preset, bornes) | ✅ |
-| `AppSettingsTest` (défauts privés, position forcée à faux en Strict, modes Expert) | ✅ |
+| `AppSettingsTest` (6 tests : défauts 4:3, position forcée à faux en Strict, modes Expert, ratios) | ✅ |
+| `ZoomMathTest` (5 tests : bornes, aller-retour, plage Pixel 9, saturation, plage dégénérée) | ✅ |
+| `PreviewLayoutTest` (5 tests : bandes noires 4:3/1:1, 16:9, écrans courts, barres non mesurées) | ✅ |
 | `lintDebug` | ✅ aucune erreur |
 | `assembleDebug` / `assembleRelease` | ✅ |
 | Manifeste fusionné : `INTERNET` et `ACCESS_NETWORK_STATE` absentes | ✅ vérifié avec `aapt2` |
-| Parcours émulateur Android 16 (profil Pixel 9, API 36, caméra émulée) : permission, photo, filtre de capture, atelier, Photo Picker, réglages, vidéo | ✅ vérifié visuellement |
-| Photo mode Strict : 0 balise EXIF/GPS/XMP | ✅ vérifié (`exifread`, `ffprobe`) |
-| Photo mode Expert sans filtre : EXIF techniques conservés, sans GPS | ✅ vérifié (29 balises) |
-| Copie Atelier : 0 balise EXIF, original inchangé | ✅ vérifié |
+| Émulateur Android 16 (profil Pixel 9, API 36, caméra émulée) : viseur 4:3 avec bandes noires, 1:1, 16:9, cycle du bouton format | ✅ vérifié visuellement et par analyse des captures |
+| Émulateur : photo 1:1 en mode Strict, 1392×1392, 0 balise EXIF | ✅ vérifié (`exifread`) |
+| Émulateur : mode Expert en 4:3 conserve les EXIF (29 balises) ; en 1:1, le recadrage est réencodé sans EXIF | ✅ vérifié (`exifread`) |
+| Émulateur : appui long sur un palier → demi-cercle, glissement 1× → 2,1×, fermeture au relâchement, palier 2× mis en évidence | ✅ vérifié visuellement |
+| Émulateur : galerie en lecture seule avec 3 vignettes et visionneuse plein écran | ✅ vérifié visuellement |
+| Émulateur : mode Vidéo 16:9, enregistrement avec son, fichier MP4 créé | ✅ vérifié |
 | Vidéo : tags de conteneur (`creation_time`, etc.) présents | ✅ constaté — limite documentée, nettoyage planifié |
 | Validation matérielle Pixel 9 / GrapheneOS | ⏳ à faire |
-| Géolocalisation réelle (fix GPS) et permission de localisation | ⏳ permission testée ; fix GPS non validé sur émulateur |
+| Géolocalisation réelle (fix GPS) | ⏳ permission testée ; fix GPS non validé sur émulateur |
 
 La CI GitHub Actions exécute les tests unitaires, le lint et la construction de l'APK debug à chaque pull request.
 
 ### Checklist de validation Pixel 9
 
 - [x] Premier lancement : écran d'accueil, demande de permission caméra uniquement après action. *(émulateur)*
-- [x] Photo avec flash auto/on/off, minuteur 3 s/10 s, grille, passage avant/arrière. *(émulateur, hors flash matériel)*
-- [x] Photo en mode Strict : aucune balise EXIF, GPS ou XMP ; image droite. *(émulateur)*
-- [x] Filtre `Solaire` appliqué dans l'Atelier puis copie : original identique, copie sans métadonnées. *(émulateur)*
-- [x] Photo Picker dans l'Atelier : sélection d'une photo hors Prisme et copie. *(émulateur)*
+- [x] En-tête : paramètres, flash, minuteur et format ; aucun bouton de filtre. *(émulateur)*
+- [x] Format 4:3 par défaut avec bandes noires haut et bas ; 1:1 et 16:9 sélectionnables et persistés. *(émulateur)*
+- [x] Photo 1:1 en mode Strict : carrée, sans EXIF. *(émulateur)*
+- [x] Zoom : appui simple sur un palier et appui long + glissement pour le demi-cercle. *(émulateur, plage 1×–10×)*
+- [x] Galerie : vignette de la dernière photo, grille en lecture seule, visionneuse plein écran. *(émulateur)*
 - [x] Vidéo avec son, arrêt par bouton, fichier lu par `ffprobe`. *(émulateur)*
-- [x] Mode Expert sans position : EXIF techniques présents. *(émulateur)*
-- [x] Retour en Strict : la position redevient désactivée et non demandée. *(émulateur)*
-- [ ] Viseur, mise au point au toucher, zoom 0,5× / 1× / 2× et pincement. **À confirmer sur Pixel 9** : l'émulateur n'expose ni 0,5× ni plusieurs capteurs physiques.
-- [ ] Vidéo 4K réelle et qualité des capteurs. **À confirmer sur Pixel 9.**
-- [ ] Mode Expert avec position : coordonnées ajoutées après autorisation. **Permission testée ; fix GPS réel à confirmer.**
+- [x] Thème clair/sombre/système, couleurs dynamiques, réglages sans section filtre. *(émulateur)*
+- [ ] Paliers réels 0,5× / 1× / 2×, bascule ultra-grand-angle et macro. **À confirmer sur Pixel 9** : l'émulateur n'expose qu'une plage 1×–10×.
+- [ ] Qualité des capteurs et vidéo 4K réelle. **À confirmer sur Pixel 9.**
+- [ ] Mode Expert + position : coordonnées ajoutées après autorisation. **Permission testée ; fix GPS réel à confirmer.**
 - [ ] Mode avion : parcours complet sans erreur. **À refaire sur appareil.**
-- [ ] Thème clair/sombre/système, couleurs dynamiques activées/désactivées, grande taille de police. **À refaire sur appareil.**
+- [ ] Grande taille de police et TalkBack sur le viseur et le demi-cercle. **À refaire sur appareil.**
 
 ## Développement
 
@@ -206,9 +214,9 @@ La CI GitHub Actions exécute les tests unitaires, le lint et la construction de
 <type>(<scope>): <description>
 ```
 
-Types : `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`, `build`, `ci`. Scopes courants : `camera`, `imaging`, `settings`, `privacy`, `ui`, `docs`, `ci`.
+Types : `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`, `build`, `ci`. Scopes courants : `camera`, `gallery`, `settings`, `privacy`, `ui`, `docs`, `ci`.
 
-Exemples : `feat(imaging): add Boréal filter look`, `fix(privacy): strip EXIF on filtered exports`, `docs(parity): document Night mode status`.
+Exemples : `feat(camera): add precision zoom dial`, `fix(privacy): keep strict mode on square crops`, `docs(parity): update v0.2 scope`.
 
 Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) pour le détail et la checklist de pull request.
 
@@ -216,10 +224,10 @@ Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) pour le détail et la checklist de pul
 
 | Étape | Contenu |
 |---|---|
-| **v0.1 — socle** | Caméra photo/vidéo, confidentialité, filtres, atelier, réglages, Material 3 Expressive |
-| **v0.2 — Pixel 9** | Validation matérielle, HDR multi-images, mode Nuit via extension ou pipeline propre, nettoyage des métadonnées vidéo par remuxage |
-| **v0.3 — capacités avancées** | RAW/DNG, photo 50 Mpx, 4K60, stabilisation, portrait local, zoom computationnel 2×–8× |
-| **Plus tard** | Autres Pixel par paliers, modes panorama/photo animée si pertinents, accélération GPU du pipeline |
+| **v0.1 — socle** | Caméra photo/vidéo, confidentialité, réglages, Material 3 Expressive |
+| **v0.2 — viseur simplifié** | Filtres et atelier retirés, formats 4:3 / 1:1 / 16:9 avec bandes noires, zoom précis au demi-cercle, galerie en lecture seule |
+| **v0.3 — Pixel 9** | Validation matérielle, HDR multi-images, mode Nuit via extension ou pipeline propre, nettoyage des métadonnées vidéo par remuxage |
+| **Plus tard** | RAW/DNG, photo 50 Mpx, 4K60, portrait local, zoom computationnel 2×–8×, autres Pixel par paliers |
 
 Les fonctions computationnelles sont des objectifs, pas des engagements de date. Le registre détaillé, avec statut et justification pour chaque fonction, est dans [`docs/PARITY.md`](docs/PARITY.md).
 

@@ -4,7 +4,6 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.MediaStore
@@ -15,8 +14,9 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 interface PhotoStore {
-    suspend fun saveJpeg(jpeg: ByteArray, edited: Boolean = false): Uri
+    suspend fun saveJpeg(jpeg: ByteArray): Uri
     suspend fun latestPhoto(): Uri?
+    suspend fun recentPhotos(limit: Int = 60): List<Uri>
     suspend fun loadBitmap(uri: Uri, maxDimension: Int? = null): Bitmap?
 }
 
@@ -24,10 +24,9 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
     private val appContext = context.applicationContext
     private val resolver = appContext.contentResolver
 
-    override suspend fun saveJpeg(jpeg: ByteArray, edited: Boolean): Uri = withContext(Dispatchers.IO) {
+    override suspend fun saveJpeg(jpeg: ByteArray): Uri = withContext(Dispatchers.IO) {
         val now = LocalDateTime.now()
-        val prefix = if (edited) "PRISME_EDIT" else "PRISME"
-        val name = "${prefix}_${now.format(FILE_STAMP)}.jpg"
+        val name = "PRISME_${now.format(FILE_STAMP)}.jpg"
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
@@ -50,11 +49,15 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
         }
     }
 
-    override suspend fun latestPhoto(): Uri? = withContext(Dispatchers.IO) {
+    override suspend fun latestPhoto(): Uri? = recentPhotos(limit = 1).firstOrNull()
+
+    override suspend fun recentPhotos(limit: Int): List<Uri> = withContext(Dispatchers.IO) {
+        if (limit <= 0) return@withContext emptyList()
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val projection = arrayOf(MediaStore.Images.Media._ID)
         val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?"
         val args = arrayOf("$PICTURES_DIRECTORY%")
+        val photos = ArrayList<Uri>(minOf(limit, 64))
         resolver.query(
             collection,
             projection,
@@ -62,10 +65,12 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
             args,
             "${MediaStore.Images.Media.DATE_ADDED} DESC",
         )?.use { cursor ->
-            if (!cursor.moveToFirst()) return@use null
-            val id = cursor.getLong(0)
-            ContentUris.withAppendedId(collection, id)
+            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+            while (cursor.moveToNext() && photos.size < limit) {
+                photos += ContentUris.withAppendedId(collection, cursor.getLong(idColumn))
+            }
         }
+        photos
     }
 
     override suspend fun loadBitmap(uri: Uri, maxDimension: Int?): Bitmap? = withContext(Dispatchers.IO) {

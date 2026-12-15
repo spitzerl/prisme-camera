@@ -6,10 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import dev.spitzerl.prisme.imaging.FilterId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -39,10 +37,9 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             preferences[Keys.THEME] = next.themeMode.name
             preferences[Keys.DYNAMIC_COLOR] = next.dynamicColor
             preferences[Keys.GRID] = next.gridEnabled
+            preferences[Keys.PHOTO_RATIO] = next.photoRatio.name
             preferences[Keys.TIMER] = next.timer.name
             preferences[Keys.FLASH] = next.flash.name
-            preferences[Keys.DEFAULT_FILTER] = next.defaultFilter.name
-            preferences[Keys.FILTER_INTENSITY] = next.defaultFilterIntensity
             preferences[Keys.SHUTTER_SOUND] = next.shutterSound
             preferences[Keys.VIDEO_QUALITY] = next.videoQuality.name
             preferences[Keys.RECORD_AUDIO] = next.recordAudio
@@ -61,10 +58,9 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             themeMode = preferences[Keys.THEME].enumOrDefault(defaults.themeMode),
             dynamicColor = preferences[Keys.DYNAMIC_COLOR] ?: defaults.dynamicColor,
             gridEnabled = preferences[Keys.GRID] ?: defaults.gridEnabled,
+            photoRatio = preferences[Keys.PHOTO_RATIO].enumOrDefault(defaults.photoRatio),
             timer = preferences[Keys.TIMER].enumOrDefault(defaults.timer),
             flash = preferences[Keys.FLASH].enumOrDefault(defaults.flash),
-            defaultFilter = preferences[Keys.DEFAULT_FILTER].enumOrDefault(defaults.defaultFilter),
-            defaultFilterIntensity = (preferences[Keys.FILTER_INTENSITY] ?: defaults.defaultFilterIntensity).coerceIn(0f, 1f),
             shutterSound = preferences[Keys.SHUTTER_SOUND] ?: defaults.shutterSound,
             videoQuality = preferences[Keys.VIDEO_QUALITY].enumOrDefault(defaults.videoQuality),
             recordAudio = preferences[Keys.RECORD_AUDIO] ?: defaults.recordAudio,
@@ -83,10 +79,9 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         val THEME = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val GRID = booleanPreferencesKey("grid_enabled")
+        val PHOTO_RATIO = stringPreferencesKey("photo_ratio")
         val TIMER = stringPreferencesKey("timer")
         val FLASH = stringPreferencesKey("flash")
-        val DEFAULT_FILTER = stringPreferencesKey("default_filter")
-        val FILTER_INTENSITY = floatPreferencesKey("filter_intensity")
         val SHUTTER_SOUND = booleanPreferencesKey("shutter_sound")
         val VIDEO_QUALITY = stringPreferencesKey("video_quality")
         val RECORD_AUDIO = booleanPreferencesKey("record_audio")
