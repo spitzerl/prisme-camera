@@ -38,6 +38,26 @@ fix(privacy): strip EXIF from filtered exports
 docs(readme): document GrapheneOS installation
 ```
 
+Pour afficher le modèle de message fourni dans le dépôt :
+
+```bash
+git config commit.template .gitmessage
+```
+
+Un hook local optionnel peut refuser les messages non conformes :
+
+```bash
+mkdir -p .git/hooks
+cat > .git/hooks/commit-msg <<'EOF'
+#!/bin/sh
+if ! grep -Eq '^(feat|fix|docs|test|refactor|chore|perf|build|ci)(\([a-z0-9-]+\))?!?: .+' "$1"; then
+  echo "Message de commit non conforme (voir CONTRIBUTING.md)" >&2
+  exit 1
+fi
+EOF
+chmod +x .git/hooks/commit-msg
+```
+
 ## Pull requests
 
 1. Rebasser la branche sur `main` avant de demander une revue.
