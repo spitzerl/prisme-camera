@@ -63,12 +63,9 @@ data class RecordingState(
 )
 
 private data class BindRequest(
-    val mode: CaptureMode,
     val facing: LensFacing,
     val quality: VideoQuality,
-    val withAudio: Boolean,
-    val flash: FlashSetting,
-    val ratio: PhotoRatio,
+    val aspectRatio: Int,
 )
 
 /**
@@ -92,6 +89,7 @@ class CameraBinder(
     private var videoCapture: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
     private var boundRequest: BindRequest? = null
+    private var targetRotation: Int = android.view.Surface.ROTATION_0
 
     private val _zoom = MutableStateFlow(ZoomRange())
     val zoom: StateFlow<ZoomRange> = _zoom.asStateFlow()
@@ -99,19 +97,20 @@ class CameraBinder(
     private val _recordingState = MutableStateFlow(RecordingState())
     val recordingState: StateFlow<RecordingState> = _recordingState.asStateFlow()
 
-    private val _boundMode = MutableStateFlow<CaptureMode?>(null)
-    val boundMode: StateFlow<CaptureMode?> = _boundMode.asStateFlow()
+    private val _bound = MutableStateFlow(false)
+    val bound: StateFlow<Boolean> = _bound.asStateFlow()
 
+    /**
+     * Binds preview, still capture and video capture in one session, so switching
+     * between photo and video or changing flash never tears the camera down.
+     */
     suspend fun bind(
-        mode: CaptureMode,
         facing: LensFacing,
         quality: VideoQuality,
-        withAudio: Boolean,
-        flash: FlashSetting,
-        ratio: PhotoRatio,
+        aspectRatio: Int,
     ) {
         bindMutex.withLock {
-            val request = BindRequest(mode, facing, quality, withAudio, flash, ratio)
+            val request = BindRequest(facing, quality, aspectRatio)
             if (request == boundRequest && camera != null) return
             withContext(Dispatchers.Main.immediate) {
                 stopRecordingInternal()
@@ -120,9 +119,8 @@ class CameraBinder(
                 cameraProvider.unbindAll()
                 detachZoomObserver()
 
-                val cameraXAspectRatio = ratio.toCameraXAspectRatio()
                 val preview = Preview.Builder()
-                    .setTargetAspectRatio(cameraXAspectRatio)
+                    .setTargetAspectRatio(aspectRatio)
                     .build()
                     .also {
                         it.surfaceProvider = previewView.surfaceProvider
@@ -131,39 +129,28 @@ class CameraBinder(
                     LensFacing.BACK -> CameraSelector.DEFAULT_BACK_CAMERA
                     LensFacing.FRONT -> CameraSelector.DEFAULT_FRONT_CAMERA
                 }
+                val capture = ImageCapture.Builder()
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                    .setTargetAspectRatio(aspectRatio)
+                    .setTargetRotation(targetRotation)
+                    .build()
+                val selectorQuality = QualitySelector.fromOrderedList(
+                    listOf(
+                        if (quality == VideoQuality.UHD) Quality.UHD else Quality.FHD,
+                        Quality.FHD,
+                        Quality.HD,
+                        Quality.SD,
+                    ),
+                )
+                val recorder = Recorder.Builder()
+                    .setQualitySelector(selectorQuality)
+                    .build()
+                val video = VideoCapture.withOutput(recorder)
+                video.targetRotation = targetRotation
+                imageCapture = capture
+                videoCapture = video
 
-                val useCase = when (mode) {
-                    CaptureMode.PHOTO -> {
-                        val capture = ImageCapture.Builder()
-                            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                            .setTargetAspectRatio(cameraXAspectRatio)
-                            .setFlashMode(flash.toCameraX())
-                            .build()
-                        imageCapture = capture
-                        videoCapture = null
-                        capture
-                    }
-
-                    CaptureMode.VIDEO -> {
-                        val selectorQuality = QualitySelector.fromOrderedList(
-                            listOf(
-                                if (quality == VideoQuality.UHD) Quality.UHD else Quality.FHD,
-                                Quality.FHD,
-                                Quality.HD,
-                                Quality.SD,
-                            ),
-                        )
-                        val recorder = Recorder.Builder()
-                            .setQualitySelector(selectorQuality)
-                            .build()
-                        val capture = VideoCapture.withOutput(recorder)
-                        videoCapture = capture
-                        imageCapture = null
-                        capture
-                    }
-                }
-
-                val boundCamera = cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, useCase)
+                val boundCamera = cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, capture, video)
                 camera = boundCamera
                 _zoom.value = ZoomRange(
                     min = boundCamera.cameraInfo.zoomState.value?.minZoomRatio ?: 1f,
@@ -172,14 +159,17 @@ class CameraBinder(
                 )
                 boundCamera.cameraInfo.zoomState.observeForever(zoomObserver)
                 boundRequest = request
-                _boundMode.value = mode
+                _bound.value = true
             }
         }
     }
 
-    /** Re-applies flash without rebuilding the session. */
-    fun updateFlash(flash: FlashSetting) {
-        imageCapture?.flashMode = flash.toCameraX()
+    /** Orients the saved photo and video to the device, using a [android.view.Surface] rotation. */
+    fun setTargetRotation(rotation: Int) {
+        if (rotation == targetRotation) return
+        targetRotation = rotation
+        imageCapture?.targetRotation = rotation
+        videoCapture?.targetRotation = rotation
     }
 
     fun setZoomRatio(ratio: Float) {
@@ -302,7 +292,7 @@ class CameraBinder(
         imageCapture = null
         videoCapture = null
         boundRequest = null
-        _boundMode.value = null
+        _bound.value = false
         _zoom.value = ZoomRange()
     }
 
@@ -336,7 +326,7 @@ class CameraBinder(
 }
 
 internal fun PhotoRatio.toCameraXAspectRatio(): Int = when (this) {
-    PhotoRatio.FOUR_THREE, PhotoRatio.SQUARE -> AspectRatio.RATIO_4_3
+    PhotoRatio.FOUR_THREE, PhotoRatio.SQUARE, PhotoRatio.FULL -> AspectRatio.RATIO_4_3
     PhotoRatio.SIXTEEN_NINE -> AspectRatio.RATIO_16_9
 }
 

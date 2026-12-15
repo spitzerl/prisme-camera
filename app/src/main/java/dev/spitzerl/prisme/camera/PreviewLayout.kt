@@ -23,6 +23,7 @@ object PreviewLayout {
         ratio: PhotoRatio,
     ): PreviewFrame {
         if (screenWidth <= 0f || screenHeight <= 0f) return PreviewFrame(0f, 0f, 0f, 0f)
+        if (ratio == PhotoRatio.FULL) return PreviewFrame(0f, 0f, screenWidth, screenHeight)
         val aspect = ratio.widthOverHeight
 
         if (ratio == PhotoRatio.SIXTEEN_NINE) {

@@ -1,163 +1,249 @@
 package dev.spitzerl.prisme.ui.camera
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import dev.spitzerl.prisme.R
+import androidx.compose.ui.unit.sp
+import dev.spitzerl.prisme.camera.ZoomMath
 import dev.spitzerl.prisme.camera.ZoomRange
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.abs
+import kotlin.math.min
 
-private val DialBackground = Color(0xFF0E1512).copy(alpha = 0.92f)
+private val RULER_THICKNESS = 96.dp
+private val RULER_LENGTH = 360.dp
+private val RULER_HORIZONTAL_HEIGHT = 96.dp
+private val RULER_HORIZONTAL_WIDTH = 320.dp
+
+/** Share of the logarithmic zoom scale visible along the ruler at once. */
+private const val RULER_SPAN = 0.4f
 
 /**
- * Half-circle precision zoom dial. It opens while a zoom preset is held and
- * follows horizontal drag movement on a logarithmic scale.
+ * Zoom ruler. In portrait it runs horizontally above the zoom presets and is
+ * dragged sideways; in landscape it runs vertically along the right edge and
+ * is dragged up and down. Higher zoom is to the right or towards the top.
  */
 @Composable
 internal fun ZoomDial(
     zoom: ZoomRange,
     fraction: Float,
+    vertical: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val f = fraction.coerceIn(0f, 1f)
-    val valueLabel = formatZoomPrecise(zoom.current)
-    val description = stringResource(R.string.zoom_dial_cd, valueLabel)
-    val minLabel = formatZoomShort(zoom.min) + "×"
-    val maxLabel = formatZoomShort(zoom.max) + "×"
+    val ticks = remember(zoom.min, zoom.max) { ZoomMath.rulerTicks(zoom.min, zoom.max) }
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = TextStyle(
+        color = Color.White.copy(alpha = 0.86f),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+    )
+    val valueStyle = TextStyle(
+        color = CameraWarm,
+        fontSize = 17.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    val valueLabel = formatZoomPrecise(ZoomMath.fromFraction(f, zoom.min, zoom.max))
+    val angle = LocalControlAngle.current
 
-    Surface(
-        shape = RoundedCornerShape(34.dp),
-        color = DialBackground,
-        border = BorderStroke(1.dp, CameraStroke),
-        modifier = modifier
-            .size(width = 280.dp, height = 170.dp)
-            .semantics { contentDescription = description },
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 7.dp.toPx()
-                val radius = 94.dp.toPx()
-                val center = Offset(size.width / 2f, 132.dp.toPx())
-                val arcTopLeft = Offset(center.x - radius, center.y - radius)
-                val arcSize = Size(radius * 2f, radius * 2f)
+    val boxModifier = if (vertical) {
+        modifier.width(RULER_THICKNESS).height(RULER_LENGTH)
+    } else {
+        modifier.width(RULER_HORIZONTAL_WIDTH).height(RULER_HORIZONTAL_HEIGHT)
+    }
+    val canvasModifier = (
+        if (vertical) {
+            Modifier.fillMaxHeight().width(RULER_THICKNESS)
+        } else {
+            Modifier.fillMaxWidth().height(RULER_HORIZONTAL_HEIGHT)
+        }
+        ).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 
-                drawArc(
-                    color = Color.White.copy(alpha = 0.20f),
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                )
+    Box(modifier = boxModifier) {
+        Canvas(modifier = canvasModifier) {
+            drawFadedBackground(vertical = vertical)
 
-                for (index in 0..8) {
-                    val tickFraction = index / 8f
-                    val radians = PI * (1.0 + tickFraction)
-                    val direction = Offset(cos(radians).toFloat(), sin(radians).toFloat())
-                    val outerRadius = radius - 10.dp.toPx()
-                    val tickLength = if (index % 2 == 0) 8.dp.toPx() else 5.dp.toPx()
+            val length = if (vertical) size.height else size.width
+            val pixelsPerFraction = length / RULER_SPAN
+            val majorLength = 14.dp.toPx()
+            val minorLength = 7.dp.toPx()
+            val labelGap = 6.dp.toPx()
+            val edgeStart = length * 0.14f
+            val edgeEnd = length * 0.86f
+
+            ticks.forEach { value ->
+                val offset = (ZoomMath.toFraction(value, zoom.min, zoom.max) - f) * pixelsPerFraction
+                val position = (if (vertical) size.height / 2f - offset else size.width / 2f + offset)
+                if (position < 0f || position > length) return@forEach
+                val major = ZoomMath.isMajorRulerTick(value)
+                val edgeFade = min(position / edgeStart, (length - position) / (length - edgeEnd)).coerceIn(0f, 1f)
+                val tickColor = Color.White.copy(alpha = (if (major) 0.92f else 0.42f) * edgeFade)
+                val tickLength = if (major) majorLength else minorLength
+                val tickWidth = (if (major) 1.6.dp else 1.dp).toPx()
+
+                if (vertical) {
+                    val y = position
                     drawLine(
-                        color = Color.White.copy(alpha = 0.36f),
-                        start = Offset(
-                            center.x + direction.x * (outerRadius - tickLength),
-                            center.y + direction.y * (outerRadius - tickLength),
-                        ),
-                        end = Offset(
-                            center.x + direction.x * outerRadius,
-                            center.y + direction.y * outerRadius,
-                        ),
-                        strokeWidth = 1.4.dp.toPx(),
+                        color = tickColor,
+                        start = Offset(size.width, y),
+                        end = Offset(size.width - tickLength, y),
+                        strokeWidth = tickWidth,
                         cap = StrokeCap.Round,
                     )
-                }
-
-                if (f > 0.001f) {
-                    drawArc(
-                        color = CameraAccent,
-                        startAngle = 180f,
-                        sweepAngle = 180f * f,
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                    if (major && abs(y - size.height / 2f) > 28.dp.toPx()) {
+                        val layout = textMeasurer.measure(formatZoomShort(value), labelStyle)
+                        drawRotatedText(
+                            layout = layout,
+                            topLeft = Offset(
+                                size.width - tickLength - labelGap - layout.size.width,
+                                y - layout.size.height / 2f,
+                            ),
+                            angle = angle,
+                            alpha = edgeFade,
+                        )
+                    }
+                } else {
+                    val x = position
+                    drawLine(
+                        color = tickColor,
+                        start = Offset(x, 0f),
+                        end = Offset(x, tickLength),
+                        strokeWidth = tickWidth,
+                        cap = StrokeCap.Round,
                     )
+                    if (major && abs(x - size.width / 2f) > 28.dp.toPx()) {
+                        val layout = textMeasurer.measure(formatZoomShort(value), labelStyle)
+                        drawRotatedText(
+                            layout = layout,
+                            topLeft = Offset(x - layout.size.width / 2f, tickLength + labelGap),
+                            angle = angle,
+                            alpha = edgeFade,
+                        )
+                    }
                 }
-
-                val radians = PI * (1.0 + f)
-                val thumb = Offset(
-                    center.x + cos(radians).toFloat() * radius,
-                    center.y + sin(radians).toFloat() * radius,
-                )
-                drawCircle(Color.Black.copy(alpha = 0.6f), radius = 15.dp.toPx(), center = thumb)
-                drawCircle(CameraAccent, radius = 10.dp.toPx(), center = thumb)
-                drawCircle(Color(0xFF0B0F0D), radius = 4.dp.toPx(), center = thumb)
             }
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 62.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = valueLabel,
-                    color = CameraWhite,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
+            if (vertical) {
+                val centerY = size.height / 2f
+                drawLine(
+                    color = CameraWarm,
+                    start = Offset(size.width - 26.dp.toPx(), centerY),
+                    end = Offset(size.width, centerY),
+                    strokeWidth = 2.2.dp.toPx(),
+                    cap = StrokeCap.Round,
                 )
-                Text(
-                    text = stringResource(R.string.zoom_dial_hint),
-                    color = CameraWhite.copy(alpha = 0.62f),
-                    style = MaterialTheme.typography.labelSmall,
+                drawCircle(CameraWarm, radius = 2.2.dp.toPx(), center = Offset(size.width - 26.dp.toPx(), centerY))
+                val value = textMeasurer.measure(valueLabel, valueStyle)
+                drawRotatedText(
+                    layout = value,
+                    topLeft = Offset(
+                        size.width - 34.dp.toPx() - value.size.width,
+                        centerY - value.size.height / 2f,
+                    ),
+                    angle = angle,
+                )
+            } else {
+                val centerX = size.width / 2f
+                drawLine(
+                    color = CameraWarm,
+                    start = Offset(centerX, 0f),
+                    end = Offset(centerX, 28.dp.toPx()),
+                    strokeWidth = 2.2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawCircle(CameraWarm, radius = 2.2.dp.toPx(), center = Offset(centerX, 30.dp.toPx()))
+                val value = textMeasurer.measure(valueLabel, valueStyle)
+                drawRotatedText(
+                    layout = value,
+                    topLeft = Offset(
+                        centerX - value.size.width / 2f,
+                        size.height - value.size.height - 8.dp.toPx(),
+                    ),
+                    angle = angle,
                 )
             }
-            Text(
-                text = minLabel,
-                color = CameraWhite.copy(alpha = 0.56f),
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 24.dp, bottom = 9.dp),
-            )
-            Text(
-                text = maxLabel,
-                color = CameraWhite.copy(alpha = 0.56f),
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 24.dp, bottom = 9.dp),
-            )
         }
     }
 }
 
+/**
+ * Glass background that fades away from every edge except the one the ruler
+ * sits on: the right edge for a vertical ruler, the bottom edge for a horizontal one.
+ */
+private fun DrawScope.drawFadedBackground(vertical: Boolean) {
+    if (vertical) {
+        drawRect(
+            brush = Brush.horizontalGradient(
+                listOf(Color.Transparent, CameraGlass),
+                startX = 0f,
+                endX = size.width,
+            ),
+        )
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                0.3f to Color.Black,
+                0.7f to Color.Black,
+                1f to Color.Transparent,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    } else {
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                0.32f to Color.Black,
+                0.68f to Color.Black,
+                1f to Color.Transparent,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0f to Color.Transparent,
+                0.28f to CameraGlass,
+                0.72f to CameraGlass,
+                1f to Color.Transparent,
+            ),
+        )
+    }
+}
+
+/** Draws text turned by [angle] around its own centre, so it reads upright with the device. */
+private fun DrawScope.drawRotatedText(
+    layout: TextLayoutResult,
+    topLeft: Offset,
+    angle: Float,
+    alpha: Float = 1f,
+) {
+    val pivot = Offset(topLeft.x + layout.size.width / 2f, topLeft.y + layout.size.height / 2f)
+    withTransform({ rotate(angle, pivot) }) {
+        drawText(textLayoutResult = layout, topLeft = topLeft, alpha = alpha)
+    }
+}
+
 internal fun formatZoomShort(ratio: Float): String =
-    String.format(Locale.FRANCE, "%.1f", ratio).removeSuffix(",0")
+    String.format(java.util.Locale.FRANCE, "%.1f", ratio).removeSuffix(",0")
 
 internal fun formatZoomPrecise(ratio: Float): String =
-    String.format(Locale.FRANCE, "%.1f", ratio) + "×"
+    String.format(java.util.Locale.FRANCE, "%.1f", ratio) + "×"

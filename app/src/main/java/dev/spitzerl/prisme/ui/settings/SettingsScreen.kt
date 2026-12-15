@@ -46,6 +46,8 @@ import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
@@ -58,20 +60,23 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -82,6 +87,7 @@ import androidx.core.content.ContextCompat
 import dev.spitzerl.prisme.BuildConfig
 import dev.spitzerl.prisme.R
 import dev.spitzerl.prisme.settings.AppSettings
+import dev.spitzerl.prisme.settings.ZOOM_SENSITIVITY_RANGE
 import dev.spitzerl.prisme.settings.FlashSetting
 import dev.spitzerl.prisme.settings.MetadataMode
 import dev.spitzerl.prisme.settings.PhotoRatio
@@ -221,6 +227,28 @@ fun SettingsScreen(
                             description = stringResource(R.string.setting_shutter_sound_desc),
                             checked = settings.shutterSound,
                             onCheckedChange = { value -> onUpdateSettings { it.copy(shutterSound = value) } },
+                        )
+                    }
+                }
+
+                item {
+                    PrismeSectionCard(title = stringResource(R.string.section_zoom)) {
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.Straighten,
+                            title = stringResource(R.string.setting_zoom_adaptive_title),
+                            description = stringResource(R.string.setting_zoom_adaptive_desc),
+                            checked = settings.zoomAdaptiveScroll,
+                            onCheckedChange = { value -> onUpdateSettings { it.copy(zoomAdaptiveScroll = value) } },
+                        )
+                        SettingsDivider()
+                        SettingsSliderRow(
+                            icon = Icons.Rounded.Speed,
+                            title = stringResource(R.string.setting_zoom_sensitivity_title),
+                            description = stringResource(R.string.setting_zoom_sensitivity_desc),
+                            value = settings.zoomSensitivity,
+                            valueLabel = "${(settings.zoomSensitivity * 100).roundToInt()} %",
+                            valueRange = ZOOM_SENSITIVITY_RANGE,
+                            onValueChangeFinished = { value -> onUpdateSettings { it.copy(zoomSensitivity = value) } },
                         )
                     }
                 }
@@ -495,6 +523,49 @@ private fun SettingsDivider() {
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
         modifier = Modifier.padding(vertical = 2.dp),
     )
+}
+
+@Composable
+private fun SettingsSliderRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    value: Float,
+    valueLabel: String,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChangeFinished: (Float) -> Unit,
+) {
+    var local by remember(value) { mutableFloatStateOf(value) }
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SettingsIcon(icon)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = valueLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Slider(
+            value = local,
+            onValueChange = { local = it },
+            onValueChangeFinished = { onValueChangeFinished(local) },
+            valueRange = valueRange,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable

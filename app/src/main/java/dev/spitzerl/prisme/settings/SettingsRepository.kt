@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +46,8 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             preferences[Keys.RECORD_AUDIO] = next.recordAudio
             preferences[Keys.METADATA_MODE] = next.metadataMode.name
             preferences[Keys.SAVE_LOCATION] = next.saveLocation
+            preferences[Keys.ZOOM_ADAPTIVE] = next.zoomAdaptiveScroll
+            preferences[Keys.ZOOM_SENSITIVITY] = next.zoomSensitivity
         }
     }
 
@@ -66,6 +69,9 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             recordAudio = preferences[Keys.RECORD_AUDIO] ?: defaults.recordAudio,
             metadataMode = preferences[Keys.METADATA_MODE].enumOrDefault(defaults.metadataMode),
             saveLocation = preferences[Keys.SAVE_LOCATION] ?: defaults.saveLocation,
+            zoomAdaptiveScroll = preferences[Keys.ZOOM_ADAPTIVE] ?: defaults.zoomAdaptiveScroll,
+            zoomSensitivity = (preferences[Keys.ZOOM_SENSITIVITY] ?: defaults.zoomSensitivity)
+                .coerceIn(ZOOM_SENSITIVITY_RANGE),
         ).let { loaded ->
             // Never allow a stored inconsistent state to leak location.
             if (loaded.metadataMode == MetadataMode.STRICT) loaded.copy(saveLocation = false) else loaded
@@ -87,5 +93,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         val RECORD_AUDIO = booleanPreferencesKey("record_audio")
         val METADATA_MODE = stringPreferencesKey("metadata_mode")
         val SAVE_LOCATION = booleanPreferencesKey("save_location")
+        val ZOOM_ADAPTIVE = booleanPreferencesKey("zoom_adaptive_scroll")
+        val ZOOM_SENSITIVITY = floatPreferencesKey("zoom_sensitivity")
     }
 }

@@ -52,10 +52,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,11 +92,15 @@ import dev.spitzerl.prisme.camera.CaptureMode
 import dev.spitzerl.prisme.camera.LensFacing
 import dev.spitzerl.prisme.camera.PreviewLayout
 import dev.spitzerl.prisme.camera.ZoomMath
+import dev.spitzerl.prisme.camera.toCameraXAspectRatio
 import dev.spitzerl.prisme.core.AppContainer
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.FlashSetting
+import dev.spitzerl.prisme.settings.MetadataMode
+import dev.spitzerl.prisme.settings.PhotoPrivacy
 import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.TimerSetting
+import dev.spitzerl.prisme.settings.photoPrivacy
 import dev.spitzerl.prisme.settings.VideoQuality
 import dev.spitzerl.prisme.ui.components.next
 import dev.spitzerl.prisme.ui.gallery.GallerySheet
@@ -194,7 +198,8 @@ private fun CameraContent(
     var bindNonce by remember { mutableIntStateOf(0) }
     var bindSucceededOnce by remember { mutableStateOf(false) }
     var dialFraction by remember { mutableStateOf<Float?>(null) }
-    var lastDialFraction by remember { mutableFloatStateOf(0f) }
+    var dialOpen by rememberSaveable { mutableStateOf(false) }
+    var showQuickSettings by rememberSaveable { mutableStateOf(false) }
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -227,8 +232,8 @@ private fun CameraContent(
 
     val zoom by binder.zoom.collectAsStateWithLifecycle()
     val recording by binder.recordingState.collectAsStateWithLifecycle()
-    val boundMode by binder.boundMode.collectAsStateWithLifecycle()
-    val isBound = boundMode == mode && bindError == null
+    val bound by binder.bound.collectAsStateWithLifecycle()
+    val isBound = bound && bindError == null
 
     val sound = remember { MediaActionSound() }
     DisposableEffect(sound) {
@@ -246,18 +251,15 @@ private fun CameraContent(
     }
 
     val effectiveRatio = if (mode == CaptureMode.PHOTO) settings.photoRatio else PhotoRatio.SIXTEEN_NINE
-    val bindQuality = if (mode == CaptureMode.VIDEO) settings.videoQuality else VideoQuality.FHD
-    val bindWithAudio = mode == CaptureMode.VIDEO && settings.recordAudio && hasMicPermission
+    val captureAspect = settings.photoRatio.toCameraXAspectRatio()
+    val bindQuality = settings.videoQuality
 
-    LaunchedEffect(mode, facing, effectiveRatio, bindQuality, bindWithAudio, bindNonce) {
+    LaunchedEffect(facing, captureAspect, bindQuality, bindNonce) {
         try {
             binder.bind(
-                mode = mode,
                 facing = facing,
                 quality = bindQuality,
-                withAudio = bindWithAudio,
-                flash = settings.flash,
-                ratio = effectiveRatio,
+                aspectRatio = captureAspect,
             )
             bindError = null
             bindSucceededOnce = true
@@ -269,22 +271,25 @@ private fun CameraContent(
         }
     }
 
-    LaunchedEffect(settings.flash) {
-        if (mode == CaptureMode.PHOTO) binder.updateFlash(settings.flash)
-    }
-
     LaunchedEffect(recording.isRecording) {
         if (!recording.isRecording) stopping = false
-    }
-
-    LaunchedEffect(dialFraction) {
-        dialFraction?.let { lastDialFraction = it }
     }
 
     val showMessage: (String) -> Unit = { message ->
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        if (result.values.any { it }) {
+            onUpdateSettings { it.copy(metadataMode = MetadataMode.EXPERT, saveLocation = true) }
+        } else {
+            onUpdateSettings { it.copy(saveLocation = false) }
+            showMessage(resources.getString(R.string.location_denied))
         }
     }
 
@@ -384,329 +389,418 @@ private fun CameraContent(
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
     var focusTrigger by remember { mutableIntStateOf(0) }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
+    val rotation = rememberDeviceRotation()
+    val zoomDragSign = if (
+        rotation.surfaceRotation == android.view.Surface.ROTATION_0 ||
+        rotation.surfaceRotation == android.view.Surface.ROTATION_90
     ) {
-        val density = LocalDensity.current
-        val screenWidthPx = constraints.maxWidth.toFloat()
-        val screenHeightPx = constraints.maxHeight.toFloat()
-        var topBarBottomPx by remember { mutableIntStateOf(0) }
-        var bottomBarTopPx by remember { mutableIntStateOf(constraints.maxHeight) }
+        1f
+    } else {
+        -1f
+    }
+    LaunchedEffect(rotation.surfaceRotation) {
+        binder.setTargetRotation(rotation.surfaceRotation)
+    }
 
-        val frame = PreviewLayout.frame(
-            screenWidth = screenWidthPx,
-            screenHeight = screenHeightPx,
-            topBarBottom = topBarBottomPx.toFloat(),
-            bottomBarTop = bottomBarTopPx.toFloat(),
-            ratio = effectiveRatio,
-        )
-        val frameWidthDp = with(density) { frame.width.toDp() }
-        val frameHeightDp = with(density) { frame.height.toDp() }
-        val bottomBarHeightDp = with(density) { (screenHeightPx - bottomBarTopPx).coerceAtLeast(0f).toDp() }
-        val controlsOverlayPreview = effectiveRatio == PhotoRatio.SIXTEEN_NINE
-
-        // Viewfinder: sized to the selected aspect ratio, with pure black bars elsewhere.
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(frame.left.roundToInt(), frame.top.roundToInt()) }
-                .size(width = frameWidthDp, height = frameHeightDp)
-                .clipToBounds(),
-        ) {
-            AndroidView(
-                factory = { previewView },
-                modifier = Modifier.fillMaxSize(),
+    val cycleRatio: () -> Unit = {
+        onUpdateSettings { it.copy(photoRatio = it.photoRatio.next()) }
+    }
+    val cycleFlash: () -> Unit = {
+        onUpdateSettings {
+            it.copy(
+                flash = when (it.flash) {
+                    FlashSetting.AUTO -> FlashSetting.ON
+                    FlashSetting.ON -> FlashSetting.OFF
+                    FlashSetting.OFF -> FlashSetting.AUTO
+                },
             )
-            if (settings.gridEnabled) {
-                GridOverlay(modifier = Modifier.fillMaxSize())
+        }
+    }
+    val cycleTimer: () -> Unit = {
+        onUpdateSettings {
+            it.copy(
+                timer = when (it.timer) {
+                    TimerSetting.OFF -> TimerSetting.THREE
+                    TimerSetting.THREE -> TimerSetting.TEN
+                    TimerSetting.TEN -> TimerSetting.OFF
+                },
+            )
+        }
+    }
+    val cyclePrivacy: () -> Unit = {
+        when (settings.photoPrivacy.next()) {
+            PhotoPrivacy.ANONYMOUS -> onUpdateSettings {
+                it.copy(metadataMode = MetadataMode.STRICT, saveLocation = false)
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(binder, isBound, controlsEnabled) {
-                        if (!isBound) return@pointerInput
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            var moved = false
-                            var pressed = true
-                            while (pressed) {
-                                val event = awaitPointerEvent()
-                                val zoomChange = event.calculateZoom()
-                                if (event.changes.size > 1 && zoomChange != 1f) {
-                                    binder.zoomBy(zoomChange)
-                                    moved = true
-                                    event.changes.forEach { it.consume() }
-                                }
-                                val maxTravel = event.changes.maxOfOrNull { change ->
-                                    (change.position - change.previousPosition).getDistance()
-                                } ?: 0f
-                                if (maxTravel > viewConfiguration.touchSlop) moved = true
-                                pressed = event.changes.any { it.pressed }
-                            }
-                            if (!moved && controlsEnabled) {
-                                binder.focusAt(down.position.x, down.position.y)
-                                focusPoint = down.position
-                                focusTrigger += 1
-                            }
-                        }
-                    },
-            )
-            if (focusPoint != null) {
-                FocusRing(
-                    point = focusPoint!!,
-                    trigger = focusTrigger,
-                    onFinished = { focusPoint = null },
-                    modifier = Modifier.fillMaxSize(),
-                )
+
+            PhotoPrivacy.DEVICE -> onUpdateSettings {
+                it.copy(metadataMode = MetadataMode.EXPERT, saveLocation = false)
             }
-        }
 
-        // Scrims are only needed when controls sit on top of the image (16:9 / video).
-        if (controlsOverlayPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(178.dp)
-                    .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.68f), Color.Black.copy(alpha = 0.22f), Color.Transparent),
-                        ),
-                    ),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(340.dp)
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.46f), Color.Black.copy(alpha = 0.9f)),
-                        ),
-                    ),
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(top = 8.dp)
-                .onGloballyPositioned { coordinates ->
-                    topBarBottomPx = coordinates.boundsInRoot().bottom.roundToInt()
-                },
-        ) {
-            CameraTopBar(
-                mode = mode,
-                flash = settings.flash,
-                timer = settings.timer,
-                ratio = settings.photoRatio,
-                audioEnabled = settings.recordAudio && hasMicPermission,
-                recording = recording,
-                enabled = controlsEnabled,
-                onOpenSettings = onOpenSettings,
-                onCycleFlash = {
-                    onUpdateSettings {
-                        it.copy(
-                            flash = when (it.flash) {
-                                FlashSetting.AUTO -> FlashSetting.ON
-                                FlashSetting.ON -> FlashSetting.OFF
-                                FlashSetting.OFF -> FlashSetting.AUTO
-                            },
-                        )
-                    }
-                },
-                onCycleTimer = {
-                    onUpdateSettings {
-                        it.copy(
-                            timer = when (it.timer) {
-                                TimerSetting.OFF -> TimerSetting.THREE
-                                TimerSetting.THREE -> TimerSetting.TEN
-                                TimerSetting.TEN -> TimerSetting.OFF
-                            },
-                        )
-                    }
-                },
-                onCycleRatio = {
-                    onUpdateSettings { it.copy(photoRatio = it.photoRatio.next()) }
-                },
-                onToggleAudio = {
-                    onUpdateSettings { it.copy(recordAudio = !it.recordAudio) }
-                },
-            )
-        }
-
-        AnimatedVisibility(
-            visible = dialFraction != null,
-            enter = fadeIn(tween(110)) + scaleIn(
-                initialScale = 0.9f,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
-            ),
-            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.95f, animationSpec = tween(120)),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = DIAL_BOTTOM_CLEARANCE),
-        ) {
-            ZoomDial(
-                zoom = zoom,
-                fraction = dialFraction ?: lastDialFraction,
-            )
-        }
-
-        if (bindError != null) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF16211C).copy(alpha = 0.92f),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 28.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = stringResource(R.string.camera_unavailable, bindError.orEmpty()),
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    TextButton(onClick = { bindNonce += 1 }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = CameraAccent)
-                        Text(stringResource(R.string.camera_retry), color = CameraAccent)
-                    }
+            PhotoPrivacy.DEVICE_LOCATION -> {
+                val granted = listOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ).any {
+                    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
                 }
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(bottom = 10.dp)
-                .onGloballyPositioned { coordinates ->
-                    bottomBarTopPx = coordinates.boundsInRoot().top.roundToInt()
-                },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ZoomSelector(
-                zoom = zoom,
-                enabled = zoomEnabled,
-                onSelect = { ratio ->
-                    dialFraction = null
-                    binder.setZoomRatio(ratio)
-                },
-                onDialStart = { fraction ->
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    dialFraction = fraction
-                },
-                onDialDrag = { deltaFraction ->
-                    val current = zoom
-                    val start = dialFraction ?: ZoomMath.toFraction(current.current, current.min, current.max)
-                    val next = (start + deltaFraction).coerceIn(0f, 1f)
-                    dialFraction = next
-                    binder.setZoomRatio(ZoomMath.fromFraction(next, current.min, current.max))
-                },
-                onDialEnd = { dialFraction = null },
-            )
-            Spacer(Modifier.height(4.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 34.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                GalleryThumbnail(
-                    photoStore = container.photoStore,
-                    latestUri = lastPhotoUri,
-                    enabled = controlsEnabled,
-                    onClick = { showGallery = true },
-                    modifier = Modifier.align(Alignment.CenterStart),
-                )
-                ShutterButton(
-                    mode = mode,
-                    isRecording = recording.isRecording,
-                    busy = isCapturing || stopping || countdown != null,
-                    enabled = isBound && (recording.isRecording || controlsEnabled),
-                    onClick = ::onShutter,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                SwitchCameraButton(
-                    enabled = controlsEnabled,
-                    onClick = {
-                        facing = if (facing == LensFacing.BACK) LensFacing.FRONT else LensFacing.BACK
-                    },
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            ModeSelector(
-                selectedMode = mode,
-                enabled = controlsEnabled,
-                onSelectMode = { selected ->
-                    if (selected != mode) {
-                        dialFraction = null
-                        mode = selected
-                    }
-                },
-            )
-            Spacer(Modifier.height(4.dp))
-        }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = bottomBarHeightDp + 10.dp),
-        ) { data ->
-            Snackbar(
-                snackbarData = data,
-                shape = RoundedCornerShape(18.dp),
-                containerColor = Color(0xFF1B2A23),
-                contentColor = Color(0xFFF4F7F2),
-            )
-        }
-
-        if (countdown != null) {
-            CountdownOverlay(
-                seconds = countdown!!,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        if (isCapturing && countdown == null && mode == CaptureMode.PHOTO) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = Color(0xFF16211C).copy(alpha = 0.86f),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 70.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        strokeWidth = 2.dp,
-                        color = CameraAccent,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.camera_processing),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
+                if (granted) {
+                    onUpdateSettings { it.copy(metadataMode = MetadataMode.EXPERT, saveLocation = true) }
+                } else {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                        ),
                     )
                 }
             }
         }
     }
+    val toggleAudio: () -> Unit = {
+        onUpdateSettings { it.copy(recordAudio = !it.recordAudio) }
+    }
+    val cycleVideoQuality: () -> Unit = {
+        onUpdateSettings {
+            it.copy(
+                videoQuality = if (it.videoQuality == VideoQuality.FHD) VideoQuality.UHD else VideoQuality.FHD,
+            )
+        }
+    }
 
+    CompositionLocalProvider(LocalControlAngle provides rotation.controlAngle) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+        ) {
+            val density = LocalDensity.current
+            val screenWidthPx = constraints.maxWidth.toFloat()
+            val screenHeightPx = constraints.maxHeight.toFloat()
+            var topBarBottomPx by remember { mutableIntStateOf(0) }
+            var bottomBarTopPx by remember { mutableIntStateOf(constraints.maxHeight) }
+
+            val frame = PreviewLayout.frame(
+                screenWidth = screenWidthPx,
+                screenHeight = screenHeightPx,
+                topBarBottom = topBarBottomPx.toFloat(),
+                bottomBarTop = bottomBarTopPx.toFloat(),
+                ratio = effectiveRatio,
+            )
+            val frameWidthDp = with(density) { frame.width.toDp() }
+            val frameHeightDp = with(density) { frame.height.toDp() }
+            val bottomBarHeightDp = with(density) { (screenHeightPx - bottomBarTopPx).coerceAtLeast(0f).toDp() }
+            val controlsOverlayPreview = effectiveRatio == PhotoRatio.SIXTEEN_NINE || effectiveRatio == PhotoRatio.FULL
+
+            // Viewfinder: sized to the selected aspect ratio, with pure black bars elsewhere.
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(frame.left.roundToInt(), frame.top.roundToInt()) }
+                    .size(width = frameWidthDp, height = frameHeightDp)
+                    .clipToBounds(),
+            ) {
+                AndroidView(
+                    factory = { previewView },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (settings.gridEnabled) {
+                    GridOverlay(modifier = Modifier.fillMaxSize())
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(binder, isBound, controlsEnabled) {
+                            if (!isBound) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var moved = false
+                                var pressed = true
+                                while (pressed) {
+                                    val event = awaitPointerEvent()
+                                    val zoomChange = event.calculateZoom()
+                                    if (event.changes.size > 1 && zoomChange != 1f) {
+                                        binder.zoomBy(zoomChange)
+                                        moved = true
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                    val maxTravel = event.changes.maxOfOrNull { change ->
+                                        (change.position - change.previousPosition).getDistance()
+                                    } ?: 0f
+                                    if (maxTravel > viewConfiguration.touchSlop) moved = true
+                                    pressed = event.changes.any { it.pressed }
+                                }
+                                if (!moved && controlsEnabled) {
+                                    binder.focusAt(down.position.x, down.position.y)
+                                    focusPoint = down.position
+                                    focusTrigger += 1
+                                }
+                            }
+                        },
+                )
+                if (focusPoint != null) {
+                    FocusRing(
+                        point = focusPoint!!,
+                        trigger = focusTrigger,
+                        onFinished = { focusPoint = null },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            // Scrims are only needed when controls sit on top of the image (16:9 / video).
+            if (controlsOverlayPreview) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(178.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(CameraGlassStrong, CameraGlass.copy(alpha = 0.3f), Color.Transparent),
+                            ),
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(340.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, CameraGlass, CameraGlassStrong),
+                            ),
+                        ),
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 8.dp)
+                    .onGloballyPositioned { coordinates ->
+                        topBarBottomPx = coordinates.boundsInRoot().bottom.roundToInt()
+                    },
+            ) {
+                CameraTopBar(
+                    mode = mode,
+                    flash = settings.flash,
+                    timer = settings.timer,
+                    ratio = settings.photoRatio,
+                    videoQuality = settings.videoQuality,
+                    audioEnabled = settings.recordAudio && hasMicPermission,
+                    recording = recording,
+                    enabled = controlsEnabled,
+                    privacy = settings.photoPrivacy,
+                    onOpenQuickSettings = { showQuickSettings = true },
+                    onCycleRatio = cycleRatio,
+                    onCycleFlash = cycleFlash,
+                    onCycleTimer = cycleTimer,
+                    onCyclePrivacy = cyclePrivacy,
+                    onToggleAudio = toggleAudio,
+                    onCycleVideoQuality = cycleVideoQuality,
+                )
+            }
+
+            AnimatedVisibility(
+                visible = dialOpen,
+                enter = fadeIn(tween(140)) + scaleIn(
+                    initialScale = 0.92f,
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+                ),
+                exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.92f, animationSpec = tween(120)),
+                modifier = Modifier.align(Alignment.CenterEnd),
+            ) {
+                ZoomDial(
+                    zoom = zoom,
+                    fraction = dialFraction ?: ZoomMath.toFraction(zoom.current, zoom.min, zoom.max),
+                    vertical = true,
+                )
+            }
+
+            if (showQuickSettings) {
+                QuickSettingsPanel(
+                    settings = settings,
+                    onCycleRatio = cycleRatio,
+                    onCycleFlash = cycleFlash,
+                    onCycleTimer = cycleTimer,
+                    onCyclePrivacy = cyclePrivacy,
+                    onToggleGrid = { onUpdateSettings { it.copy(gridEnabled = !it.gridEnabled) } },
+                    onToggleShutterSound = { onUpdateSettings { it.copy(shutterSound = !it.shutterSound) } },
+                    onOpenFullSettings = {
+                        showQuickSettings = false
+                        onOpenSettings()
+                    },
+                    onDismiss = { showQuickSettings = false },
+                )
+            }
+
+            if (bindError != null) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xFF16211C).copy(alpha = 0.92f),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 28.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.camera_unavailable, bindError.orEmpty()),
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        TextButton(onClick = { bindNonce += 1 }) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, tint = CameraAccent)
+                            Text(stringResource(R.string.camera_retry), color = CameraAccent)
+                        }
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 10.dp)
+                    .onGloballyPositioned { coordinates ->
+                        bottomBarTopPx = coordinates.boundsInRoot().top.roundToInt()
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                ZoomSelector(
+                    zoom = zoom,
+                    enabled = zoomEnabled,
+                    onSelect = { ratio ->
+                        dialFraction = null
+                        binder.setZoomRatio(ratio)
+                    },
+                    onDialStart = { fraction ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        dialFraction = fraction
+                        dialOpen = true
+                    },
+                    onDialDrag = { dragDp, speedDp ->
+                        val current = zoom
+                        val deltaFraction = ZoomMath.dragFractionDelta(
+                            dragDp = dragDp,
+                            speedDpPerSecond = speedDp,
+                            adaptive = settings.zoomAdaptiveScroll,
+                            sensitivity = settings.zoomSensitivity,
+                        )
+                        val start = dialFraction ?: ZoomMath.toFraction(current.current, current.min, current.max)
+                        val next = (start + deltaFraction).coerceIn(0f, 1f)
+                        dialFraction = next
+                        binder.setZoomRatio(ZoomMath.fromFraction(next, current.min, current.max))
+                    },
+                    onDialEnd = {
+                        dialOpen = false
+                        dialFraction = null
+                    },
+                    dragSign = zoomDragSign,
+                )
+                Spacer(Modifier.height(4.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 34.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    GalleryThumbnail(
+                        photoStore = container.photoStore,
+                        latestUri = lastPhotoUri,
+                        enabled = controlsEnabled,
+                        onClick = { showGallery = true },
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    )
+                    ShutterButton(
+                        mode = mode,
+                        isRecording = recording.isRecording,
+                        busy = isCapturing || stopping || countdown != null,
+                        enabled = isBound && (recording.isRecording || controlsEnabled),
+                        onClick = ::onShutter,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                    SwitchCameraButton(
+                        enabled = controlsEnabled,
+                        onClick = {
+                            facing = if (facing == LensFacing.BACK) LensFacing.FRONT else LensFacing.BACK
+                        },
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                ModeSelector(
+                    selectedMode = mode,
+                    enabled = controlsEnabled,
+                    onSelectMode = { selected ->
+                        if (selected != mode) {
+                            dialFraction = null
+                            dialOpen = false
+                            mode = selected
+                        }
+                    },
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = bottomBarHeightDp + 10.dp),
+            ) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = Color(0xFF1B2A23),
+                    contentColor = Color(0xFFF4F7F2),
+                )
+            }
+
+            if (countdown != null) {
+                CountdownOverlay(
+                    seconds = countdown!!,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            if (isCapturing && countdown == null && mode == CaptureMode.PHOTO) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFF16211C).copy(alpha = 0.86f),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 70.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = CameraAccent,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.camera_processing),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
+
+    }
     if (showGallery) {
         GallerySheet(
             photoStore = container.photoStore,
@@ -715,4 +809,3 @@ private fun CameraContent(
     }
 }
 
-private val DIAL_BOTTOM_CLEARANCE = 248.dp

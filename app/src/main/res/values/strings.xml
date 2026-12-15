@@ -4,6 +4,12 @@
 
     <!-- Navigation et accessibilité -->
     <string name="cd_settings">Ouvrir les réglages</string>
+    <string name="cd_quick_settings">Ouvrir les réglages rapides</string>
+    <string name="quick_settings_title">Réglages rapides</string>
+    <string name="quick_settings_all">Tous les réglages</string>
+    <string name="quick_privacy_title">Confidentialité</string>
+    <string name="state_on">Activé</string>
+    <string name="state_off">Désactivé</string>
     <string name="cd_back">Retour</string>
 
     <!-- Caméra -->
@@ -16,7 +22,14 @@
     <string name="cd_stop_video">Arrêter l’enregistrement</string>
     <string name="cd_flash">Flash : %1$s</string>
     <string name="cd_timer">Minuteur : %1$s</string>
-    <string name="cd_ratio">Format photo : %1$s, appuyer pour changer</string>
+    <string name="cd_ratio">Format photo : %1$s, appuyer pour choisir</string>
+    <string name="audio_on">Son</string>
+    <string name="audio_off">Muet</string>
+    <string name="cd_privacy">Confidentialité de la photo : %1$s, appuyer pour changer</string>
+    <string name="cd_quality">Qualité vidéo : %1$s, appuyer pour changer</string>
+    <string name="privacy_anonymous">Anonyme</string>
+    <string name="privacy_device">Appareil</string>
+    <string name="privacy_location">Position</string>
     <string name="cd_zoom_preset">Zoom %1$s, maintenir pour affiner</string>
     <string name="flash_auto">Auto</string>
     <string name="flash_on">Activé</string>
@@ -27,7 +40,8 @@
     <string name="ratio_four_three">4:3</string>
     <string name="ratio_square">1:1</string>
     <string name="ratio_sixteen_nine">16:9</string>
-    <string name="capture_saved">Photo enregistrée dans Pictures/Prisme</string>
+    <string name="ratio_full">Plein</string>
+    <string name="quick_settings_label">Réglages</string>    <string name="capture_saved">Photo enregistrée dans Pictures/Prisme</string>
     <string name="capture_error">Échec de la capture : %1$s</string>
     <string name="video_saved">Vidéo enregistrée dans Movies/Prisme</string>
     <string name="video_error">Vidéo : %1$s</string>
@@ -78,6 +92,11 @@
     <string name="setting_ratio_title">Format photo</string>
     <string name="setting_ratio_desc">Cadrage du viseur et de la photo : 4:3, 1:1 ou 16:9</string>
     <string name="setting_grid_title">Grille</string>
+    <string name="section_zoom">Molette de zoom</string>
+    <string name="setting_zoom_adaptive_title">Sensibilité adaptative</string>
+    <string name="setting_zoom_adaptive_desc">Plus le doigt va vite, plus la molette avance</string>
+    <string name="setting_zoom_sensitivity_title">Niveau de sensibilité</string>
+    <string name="setting_zoom_sensitivity_desc">Vitesse de défilement de la molette de zoom</string>
     <string name="setting_grid_desc">Repères des tiers sur le viseur</string>
     <string name="setting_timer_title">Minuteur</string>
     <string name="setting_timer_desc">Délai avant le déclenchement</string>
