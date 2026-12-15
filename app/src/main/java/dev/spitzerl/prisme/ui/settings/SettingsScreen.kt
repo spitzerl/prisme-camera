@@ -31,7 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.FlashOn
@@ -45,7 +45,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.WifiOff
@@ -56,18 +55,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,22 +77,21 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import dev.spitzerl.prisme.BuildConfig
 import dev.spitzerl.prisme.R
-import dev.spitzerl.prisme.imaging.FilterId
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.FlashSetting
 import dev.spitzerl.prisme.settings.MetadataMode
+import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.ThemeMode
 import dev.spitzerl.prisme.settings.TimerSetting
 import dev.spitzerl.prisme.settings.VideoQuality
-import dev.spitzerl.prisme.ui.camera.FilterSelectionStrip
 import dev.spitzerl.prisme.ui.components.PrismeMark
 import dev.spitzerl.prisme.ui.components.PrismeSectionCard
 import dev.spitzerl.prisme.ui.components.SecondaryScreenHeader
+import dev.spitzerl.prisme.ui.components.labelRes
 import kotlinx.coroutines.launch
 
 @Composable
@@ -176,6 +170,17 @@ fun SettingsScreen(
 
                 item {
                     PrismeSectionCard(title = stringResource(R.string.section_capture)) {
+                        SettingsChoiceRow(
+                            icon = Icons.Rounded.AspectRatio,
+                            title = stringResource(R.string.setting_ratio_title),
+                            description = stringResource(R.string.setting_ratio_desc),
+                            options = PhotoRatio.entries.map { ratio ->
+                                ratio to stringResource(ratio.labelRes())
+                            },
+                            selected = settings.photoRatio,
+                            onSelect = { value -> onUpdateSettings { it.copy(photoRatio = value) } },
+                        )
+                        SettingsDivider()
                         SettingsSwitchRow(
                             icon = Icons.Rounded.GridOn,
                             title = stringResource(R.string.setting_grid_title),
@@ -209,8 +214,6 @@ fun SettingsScreen(
                             selected = settings.flash,
                             onSelect = { value -> onUpdateSettings { it.copy(flash = value) } },
                         )
-                        SettingsDivider()
-                        CaptureFilterRow(settings, onUpdateSettings)
                         SettingsDivider()
                         SettingsSwitchRow(
                             icon = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -464,77 +467,6 @@ private fun StatusChip(icon: ImageVector, label: String) {
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CaptureFilterRow(
-    settings: AppSettings,
-    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
-) {
-    Column(modifier = Modifier.padding(vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SettingsIcon(Icons.Rounded.AutoAwesome)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = stringResource(R.string.setting_filter_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.setting_filter_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        FilterSelectionStrip(
-            selected = settings.defaultFilter,
-            onSelect = { id ->
-                onUpdateSettings {
-                    it.copy(
-                        defaultFilter = id,
-                        defaultFilterIntensity = 1f,
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            itemSize = 48.dp,
-        )
-        if (settings.defaultFilter != FilterId.NONE) {
-            var localIntensity by remember(settings.defaultFilter, settings.defaultFilterIntensity) {
-                mutableFloatStateOf(settings.defaultFilterIntensity.coerceIn(0f, 1f))
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.filter_intensity),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Text(
-                    text = stringResource(R.string.filter_intensity_percent, (localIntensity * 100f).toInt()),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            val intensityState = rememberSliderState(localIntensity, 0, 0f..1f)
-            LaunchedEffect(localIntensity) {
-                if (intensityState.value != localIntensity) intensityState.value = localIntensity
-            }
-            Slider(
-                state = intensityState,
-                onValueChange = { localIntensity = it },
-                onValueChangeFinished = {
-                    val committed = localIntensity
-                    onUpdateSettings { it.copy(defaultFilterIntensity = committed) }
-                },
-                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

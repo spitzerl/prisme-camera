@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
@@ -16,7 +17,6 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
@@ -30,6 +30,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import dev.spitzerl.prisme.privacy.CapturePayload
 import dev.spitzerl.prisme.settings.FlashSetting
+import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.VideoQuality
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +68,7 @@ private data class BindRequest(
     val quality: VideoQuality,
     val withAudio: Boolean,
     val flash: FlashSetting,
+    val ratio: PhotoRatio,
 )
 
 /**
@@ -106,9 +108,10 @@ class CameraBinder(
         quality: VideoQuality,
         withAudio: Boolean,
         flash: FlashSetting,
+        ratio: PhotoRatio,
     ) {
         bindMutex.withLock {
-            val request = BindRequest(mode, facing, quality, withAudio, flash)
+            val request = BindRequest(mode, facing, quality, withAudio, flash, ratio)
             if (request == boundRequest && camera != null) return
             withContext(Dispatchers.Main.immediate) {
                 stopRecordingInternal()
@@ -117,9 +120,13 @@ class CameraBinder(
                 cameraProvider.unbindAll()
                 detachZoomObserver()
 
-                val preview = Preview.Builder().build().also {
-                    it.surfaceProvider = previewView.surfaceProvider
-                }
+                val cameraXAspectRatio = ratio.toCameraXAspectRatio()
+                val preview = Preview.Builder()
+                    .setTargetAspectRatio(cameraXAspectRatio)
+                    .build()
+                    .also {
+                        it.surfaceProvider = previewView.surfaceProvider
+                    }
                 val selector = when (facing) {
                     LensFacing.BACK -> CameraSelector.DEFAULT_BACK_CAMERA
                     LensFacing.FRONT -> CameraSelector.DEFAULT_FRONT_CAMERA
@@ -129,6 +136,7 @@ class CameraBinder(
                     CaptureMode.PHOTO -> {
                         val capture = ImageCapture.Builder()
                             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                            .setTargetAspectRatio(cameraXAspectRatio)
                             .setFlashMode(flash.toCameraX())
                             .build()
                         imageCapture = capture
@@ -325,6 +333,11 @@ class CameraBinder(
         const val VIDEO_DIRECTORY = "Movies/Prisme"
         private val STAMP = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
     }
+}
+
+internal fun PhotoRatio.toCameraXAspectRatio(): Int = when (this) {
+    PhotoRatio.FOUR_THREE, PhotoRatio.SQUARE -> AspectRatio.RATIO_4_3
+    PhotoRatio.SIXTEEN_NINE -> AspectRatio.RATIO_16_9
 }
 
 private fun FlashSetting.toCameraX(): Int = when (this) {

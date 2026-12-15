@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.spitzerl.prisme.R
@@ -50,13 +49,18 @@ private val parityGroups = listOf(
         R.string.parity_group_photo,
         listOf(
             ParityEntry(R.string.parity_feature_zoom, R.string.parity_feature_zoom_note, ParityStatus.AVAILABLE),
-            ParityEntry(R.string.parity_feature_filters, R.string.parity_feature_filters_note, ParityStatus.AVAILABLE),
             ParityEntry(R.string.parity_feature_controls, R.string.parity_feature_controls_note, ParityStatus.AVAILABLE),
             ParityEntry(R.string.parity_feature_hdr, R.string.parity_feature_hdr_note, ParityStatus.PLANNED),
             ParityEntry(R.string.parity_feature_night, R.string.parity_feature_night_note, ParityStatus.PLANNED),
             ParityEntry(R.string.parity_feature_raw, R.string.parity_feature_raw_note, ParityStatus.PLANNED),
             ParityEntry(R.string.parity_feature_portrait, R.string.parity_feature_portrait_note, ParityStatus.PLANNED),
             ParityEntry(R.string.parity_feature_pano, R.string.parity_feature_pano_note, ParityStatus.NOT_PLANNED),
+        ),
+    ),
+    ParityGroup(
+        R.string.parity_group_gallery,
+        listOf(
+            ParityEntry(R.string.parity_feature_gallery, R.string.parity_feature_gallery_note, ParityStatus.AVAILABLE),
         ),
     ),
     ParityGroup(

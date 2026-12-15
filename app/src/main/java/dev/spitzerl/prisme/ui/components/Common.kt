@@ -2,17 +2,12 @@ package dev.spitzerl.prisme.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -25,37 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.spitzerl.prisme.imaging.FilterId
-
-@Composable
-fun FilterSwatch(
-    id: FilterId,
-    modifier: Modifier = Modifier,
-    selected: Boolean = false,
-) {
-    val colors = id.swatchColors()
-    val brush = Brush.linearGradient(
-        colors = colors,
-        start = Offset.Zero,
-        end = Offset.Infinite,
-    )
-    Box(
-        modifier = modifier
-            .size(52.dp)
-            .then(
-                if (selected) {
-                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(4.dp)
-                } else {
-                    Modifier.padding(4.dp)
-                },
-            )
-            .background(brush, CircleShape),
-    )
-}
+import dev.spitzerl.prisme.R
 
 @Composable
 fun PrismeSectionCard(
@@ -99,7 +68,7 @@ fun SecondaryScreenHeader(
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Retour",
+                contentDescription = stringResource(R.string.cd_back),
             )
         }
         Column(modifier = Modifier.padding(start = 4.dp)) {
@@ -134,8 +103,7 @@ fun StatusBadge(
 }
 
 /**
- * Small expressive progress arc used on loading surfaces. Keeps the prism
- * identity without depending on a spinner inside a circle.
+ * Small expressive prism mark used on onboarding and privacy surfaces.
  */
 @Composable
 fun PrismeMark(modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
@@ -154,26 +122,4 @@ fun PrismeMark(modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorS
         drawLine(Color(0xFFFFD39A), Offset(w * 0.60f, h * 0.42f), Offset(w * 0.98f, h * 0.36f), strokeWidth = w * 0.035f)
         drawLine(Color(0xFFC9C1FF), Offset(w * 0.60f, h * 0.54f), Offset(w * 0.96f, h * 0.62f), strokeWidth = w * 0.035f)
     }
-}
-
-@Composable
-fun ClickableRow(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-    ) {
-        content()
-    }
-}
-
-@Suppress("unused")
-@Composable
-private fun RowSpacer() {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {}
 }
