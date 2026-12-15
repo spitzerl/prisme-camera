@@ -1,0 +1,5 @@
+# <type>(<scope>): <description>
+#
+# Types: feat fix docs test refactor chore perf build ci
+# Scopes: camera imaging settings privacy ui docs ci
+# Exemple: feat(camera): add Pixel 9 zoom presets
