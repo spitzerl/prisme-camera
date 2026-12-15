@@ -1,0 +1,652 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package dev.spitzerl.prisme.ui.camera
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaActionSound
+import android.net.Uri
+import android.provider.Settings
+import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.spitzerl.prisme.R
+import dev.spitzerl.prisme.camera.CameraBinder
+import dev.spitzerl.prisme.camera.CaptureMode
+import dev.spitzerl.prisme.camera.LensFacing
+import dev.spitzerl.prisme.core.AppContainer
+import dev.spitzerl.prisme.settings.AppSettings
+import dev.spitzerl.prisme.settings.FlashSetting
+import dev.spitzerl.prisme.settings.TimerSetting
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun CameraScreen(
+    container: AppContainer,
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenStudio: () -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    var deniedOnce by rememberSaveable { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasCameraPermission = granted
+        if (!granted) deniedOnce = true
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasCameraPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (!hasCameraPermission) {
+        PermissionGate(
+            deniedOnce = deniedOnce,
+            onRequestPermission = {
+                permissionLauncher.launch(Manifest.permission.CAMERA)
+            },
+            onOpenSettings = {
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                )
+                context.startActivity(intent)
+            },
+        )
+    } else {
+        CameraContent(
+            container = container,
+            settings = settings,
+            onUpdateSettings = onUpdateSettings,
+            onOpenSettings = onOpenSettings,
+            onOpenStudio = onOpenStudio,
+        )
+    }
+}
+
+@Composable
+private fun CameraContent(
+    container: AppContainer,
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenStudio: () -> Unit,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
+
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var mode by rememberSaveable { mutableStateOf(CaptureMode.PHOTO) }
+    var facing by rememberSaveable { mutableStateOf(LensFacing.BACK) }
+    var lastPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var showFilterSheet by remember { mutableStateOf(false) }
+    var isCapturing by remember { mutableStateOf(false) }
+    var countdown by remember { mutableStateOf<Int?>(null) }
+    var countdownJob by remember { mutableStateOf<Job?>(null) }
+    var stopping by remember { mutableStateOf(false) }
+    var bindError by remember { mutableStateOf<String?>(null) }
+    var bindNonce by remember { mutableIntStateOf(0) }
+    var bindSucceededOnce by remember { mutableStateOf(false) }
+
+    var hasMicPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val micLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasMicPermission = granted
+        if (!granted) {
+            onUpdateSettings { it.copy(recordAudio = false) }
+            scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.microphone_denied)) }
+        }
+    }
+
+    val previewView = remember {
+        PreviewView(context).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+    val binder = remember(lifecycleOwner, previewView) {
+        CameraBinder(context, lifecycleOwner, previewView)
+    }
+    DisposableEffect(binder) {
+        onDispose { binder.unbind() }
+    }
+
+    val zoom by binder.zoom.collectAsStateWithLifecycle()
+    val recording by binder.recordingState.collectAsStateWithLifecycle()
+    val boundMode by binder.boundMode.collectAsStateWithLifecycle()
+    val isBound = boundMode == mode && bindError == null
+
+    val sound = remember { MediaActionSound() }
+    DisposableEffect(sound) {
+        onDispose { sound.release() }
+    }
+
+    LaunchedEffect(Unit) {
+        lastPhotoUri = container.photoStore.latestPhoto()
+    }
+
+    LaunchedEffect(mode) {
+        if (mode == CaptureMode.VIDEO && settings.recordAudio && !hasMicPermission) {
+            micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    LaunchedEffect(mode, facing, settings.videoQuality, settings.recordAudio, hasMicPermission, bindNonce) {
+        try {
+            binder.bind(
+                mode = mode,
+                facing = facing,
+                quality = settings.videoQuality,
+                withAudio = settings.recordAudio && hasMicPermission,
+                flash = settings.flash,
+            )
+            bindError = null
+            bindSucceededOnce = true
+        } catch (error: Exception) {
+            bindError = error.message ?: error.javaClass.simpleName
+            if (facing == LensFacing.FRONT && bindSucceededOnce) {
+                facing = LensFacing.BACK
+            }
+        }
+    }
+
+    LaunchedEffect(settings.flash) {
+        if (mode == CaptureMode.PHOTO) binder.updateFlash(settings.flash)
+    }
+
+    LaunchedEffect(recording.isRecording) {
+        if (!recording.isRecording) stopping = false
+    }
+
+    val showMessage: (String) -> Unit = { message ->
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    val busy = isCapturing || countdown != null
+    val controlsEnabled = !busy && !recording.isRecording && !stopping
+
+    fun launchCapture() {
+        if (isCapturing) return
+        isCapturing = true
+        val capturedSettings = settings
+        scope.launch {
+            try {
+                val payload = binder.takePhoto(capturedSettings.flash)
+                if (capturedSettings.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                val location = if (capturedSettings.effectiveLocationEnabled) {
+                    container.locationSource.current()
+                } else {
+                    null
+                }
+                val jpeg = withContext(Dispatchers.Default) {
+                    container.photoProcessor.processCapture(
+                        capture = payload,
+                        settings = capturedSettings,
+                        filterId = capturedSettings.defaultFilter,
+                        filterIntensity = capturedSettings.defaultFilterIntensity,
+                        location = location,
+                    )
+                }
+                val uri = container.photoStore.saveJpeg(jpeg)
+                lastPhotoUri = uri
+                showMessage(resources.getString(R.string.capture_saved))
+            } catch (error: Exception) {
+                showMessage(resources.getString(R.string.capture_error, error.message ?: "erreur inconnue"))
+            } finally {
+                isCapturing = false
+            }
+        }
+    }
+
+    fun onShutter() {
+        if (mode == CaptureMode.PHOTO) {
+            if (busy) return
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            val seconds = settings.timer.seconds
+            if (seconds == 0) {
+                launchCapture()
+            } else {
+                countdownJob = scope.launch {
+                    try {
+                        for (remaining in seconds downTo 1) {
+                            countdown = remaining
+                            delay(1_000)
+                        }
+                    } finally {
+                        countdown = null
+                    }
+                    launchCapture()
+                }
+            }
+        } else {
+            if (recording.isRecording) {
+                stopping = true
+                binder.stopRecording()
+                return
+            }
+            if (!isBound || stopping) return
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (settings.recordAudio && !hasMicPermission) {
+                micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                return
+            }
+            if (settings.shutterSound) sound.play(MediaActionSound.START_VIDEO_RECORDING)
+            binder.startRecording(
+                withAudio = settings.recordAudio && hasMicPermission,
+                onSaved = {
+                    if (settings.shutterSound) sound.play(MediaActionSound.STOP_VIDEO_RECORDING)
+                    showMessage(resources.getString(R.string.video_saved))
+                },
+                onError = { message ->
+                    stopping = false
+                    showMessage(resources.getString(R.string.video_error, message))
+                },
+            )
+        }
+    }
+
+    BackHandler(enabled = countdown != null) {
+        countdownJob?.cancel()
+        countdown = null
+    }
+    BackHandler(enabled = recording.isRecording) {
+        stopping = true
+        binder.stopRecording()
+    }
+
+    var focusPoint by remember { mutableStateOf<Offset?>(null) }
+    var focusTrigger by remember { mutableIntStateOf(0) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+    ) {
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // Cinematic scrims keep controls legible over any scene.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(178.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.68f), Color.Black.copy(alpha = 0.22f), Color.Transparent),
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(330.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.86f)),
+                    ),
+                ),
+        )
+
+        if (settings.gridEnabled) {
+            GridOverlay(modifier = Modifier.fillMaxSize())
+        }
+
+        // Viewfinder gestures: pinch to zoom, tap to focus.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(binder, isBound) {
+                    if (!isBound) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var moved = false
+                        var pressed = true
+                        while (pressed) {
+                            val event = awaitPointerEvent()
+                            val zoomChange = event.calculateZoom()
+                            if (event.changes.size > 1 && zoomChange != 1f) {
+                                binder.zoomBy(zoomChange)
+                                moved = true
+                                event.changes.forEach { it.consume() }
+                            }
+                            val maxTravel = event.changes.maxOfOrNull { change ->
+                                (change.position - change.previousPosition).getDistance()
+                            } ?: 0f
+                            if (maxTravel > viewConfiguration.touchSlop) moved = true
+                            pressed = event.changes.any { it.pressed }
+                        }
+                        if (!moved && controlsEnabled) {
+                            binder.focusAt(down.position.x, down.position.y)
+                            focusPoint = down.position
+                            focusTrigger += 1
+                        }
+                    }
+                },
+        )
+
+        if (focusPoint != null) {
+            FocusRing(
+                point = focusPoint!!,
+                trigger = focusTrigger,
+                onFinished = { focusPoint = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 8.dp),
+        ) {
+            CameraTopBar(
+                mode = mode,
+                metadataMode = settings.metadataMode,
+                flash = settings.flash,
+                timer = settings.timer,
+                filterId = settings.defaultFilter,
+                audioEnabled = settings.recordAudio && hasMicPermission,
+                recording = recording,
+                enabled = controlsEnabled,
+                onOpenSettings = onOpenSettings,
+                onCycleFlash = {
+                    onUpdateSettings {
+                        it.copy(
+                            flash = when (it.flash) {
+                                FlashSetting.AUTO -> FlashSetting.ON
+                                FlashSetting.ON -> FlashSetting.OFF
+                                FlashSetting.OFF -> FlashSetting.AUTO
+                            },
+                        )
+                    }
+                },
+                onCycleTimer = {
+                    onUpdateSettings {
+                        it.copy(
+                            timer = when (it.timer) {
+                                TimerSetting.OFF -> TimerSetting.THREE
+                                TimerSetting.THREE -> TimerSetting.TEN
+                                TimerSetting.TEN -> TimerSetting.OFF
+                            },
+                        )
+                    }
+                },
+                onOpenFilters = { showFilterSheet = true },
+                onToggleAudio = {
+                    onUpdateSettings { it.copy(recordAudio = !it.recordAudio) }
+                },
+            )
+        }
+
+        if (bindError != null) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFF16211C).copy(alpha = 0.92f),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 28.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.camera_unavailable, bindError.orEmpty()),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = { bindNonce += 1 }) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color(0xFF9BE8C4))
+                        Text(stringResource(R.string.camera_retry), color = Color(0xFF9BE8C4))
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (bindError == null && !recording.isRecording) {
+                ZoomSelector(
+                    zoom = zoom,
+                    enabled = isBound && controlsEnabled,
+                    onSelect = { binder.setZoomRatio(it) },
+                )
+                Spacer(Modifier.height(8.dp))
+                ActiveFilterIndicator(
+                    filterId = settings.defaultFilter.takeIf { mode == CaptureMode.PHOTO && isBound },
+                    intensity = settings.defaultFilterIntensity,
+                )
+                if (settings.defaultFilter != dev.spitzerl.prisme.imaging.FilterId.NONE && mode == CaptureMode.PHOTO) {
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 34.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                GalleryThumbnail(
+                    photoStore = container.photoStore,
+                    latestUri = lastPhotoUri,
+                    enabled = controlsEnabled,
+                    onClick = onOpenStudio,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
+                ShutterButton(
+                    mode = mode,
+                    isRecording = recording.isRecording,
+                    busy = isCapturing || stopping || (mode == CaptureMode.PHOTO && countdown != null),
+                    enabled = isBound && (recording.isRecording || controlsEnabled),
+                    onClick = ::onShutter,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+                SwitchCameraButton(
+                    enabled = controlsEnabled,
+                    onClick = {
+                        facing = if (facing == LensFacing.BACK) LensFacing.FRONT else LensFacing.BACK
+                    },
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            ModeSelector(
+                selectedMode = mode,
+                enabled = controlsEnabled,
+                onSelectMode = { selected ->
+                    if (selected != mode) {
+                        mode = selected
+                    }
+                },
+                onSelectStudio = onOpenStudio,
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 252.dp),
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                shape = RoundedCornerShape(18.dp),
+                containerColor = Color(0xFF1B2A23),
+                contentColor = Color(0xFFF4F7F2),
+            )
+        }
+
+        if (countdown != null) {
+            CountdownOverlay(
+                seconds = countdown!!,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        if (isCapturing && countdown == null && mode == CaptureMode.PHOTO) {
+            // Small persistent label while the pipeline encodes the photo.
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFF16211C).copy(alpha = 0.86f),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 70.dp),
+            ) {
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 2.dp,
+                        color = Color(0xFF9BE8C4),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.camera_processing),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
+    }
+
+    if (showFilterSheet) {
+        FilterSheet(
+            selected = settings.defaultFilter,
+            intensity = settings.defaultFilterIntensity,
+            onSelect = { id ->
+                onUpdateSettings { current ->
+                    current.copy(
+                        defaultFilter = id,
+                        defaultFilterIntensity = if (id == dev.spitzerl.prisme.imaging.FilterId.NONE) 1f else current.defaultFilterIntensity.coerceAtLeast(0.5f),
+                    )
+                }
+            },
+            onIntensityCommit = { value ->
+                onUpdateSettings { it.copy(defaultFilterIntensity = value) }
+            },
+            onDismiss = { showFilterSheet = false },
+        )
+    }
+}
