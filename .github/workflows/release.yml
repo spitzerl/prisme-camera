@@ -95,6 +95,9 @@ jobs:
       - name: Installer fdroidserver
         run: |
           if ! command -v fdroid >/dev/null 2>&1; then
+            # Le dépôt Microsoft préinstallé sur les runners renvoie parfois 403
+            # et fait échouer apt-get update.
+            sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure*
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends fdroidserver
           fi
