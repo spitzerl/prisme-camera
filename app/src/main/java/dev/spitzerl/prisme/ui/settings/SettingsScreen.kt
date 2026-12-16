@@ -19,6 +19,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,6 +100,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -112,7 +118,6 @@ import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.ThemeMode
 import dev.spitzerl.prisme.settings.TimerSetting
 import dev.spitzerl.prisme.settings.VideoQuality
-import dev.spitzerl.prisme.ui.components.PrismeMark
 import dev.spitzerl.prisme.ui.components.PrismeSectionCard
 import dev.spitzerl.prisme.ui.components.SecondaryScreenHeader
 import dev.spitzerl.prisme.ui.components.labelRes
@@ -226,8 +231,6 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                item { PrivacyStatusCard(settings) }
-
                 item {
                     PrismeSectionCard(title = stringResource(R.string.section_capture)) {
                         SettingsChoiceRow(
@@ -568,86 +571,6 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun PrivacyStatusCard(settings: AppSettings) {
-    val strict = settings.metadataMode == MetadataMode.STRICT
-    val location = settings.effectiveLocationEnabled
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(22.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_status_title).uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.tagline),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-                PrismeMark(
-                    modifier = Modifier.size(42.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatusChip(
-                    icon = if (strict) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                    label = stringResource(
-                        if (strict) R.string.status_metadata_stripped else R.string.status_metadata_kept,
-                    ),
-                )
-                StatusChip(
-                    icon = if (location) Icons.Rounded.LocationOn else Icons.Rounded.LocationOff,
-                    label = stringResource(if (location) R.string.status_location_on else R.string.status_location_off),
-                )
-                StatusChip(icon = Icons.Rounded.WifiOff, label = stringResource(R.string.status_no_network))
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusChip(icon: ImageVector, label: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.11f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(15.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-    }
-}
-
-@Composable
 private fun SettingsIcon(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary) {
     Box(
         modifier = Modifier
@@ -710,7 +633,9 @@ private fun SettingsSliderRow(
             onValueChange = { local = it },
             onValueChangeFinished = { onValueChangeFinished(local) },
             valueRange = valueRange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = title },
         )
     }
 }
@@ -727,6 +652,13 @@ private fun SettingsSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -747,7 +679,7 @@ private fun SettingsSwitchRow(
         Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             enabled = enabled,
         )
     }
@@ -780,6 +712,7 @@ private fun <T> SettingsChoiceRow(
                 }
                 Spacer(Modifier.height(10.dp))
                 FlowRow(
+                    modifier = Modifier.selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -812,24 +745,25 @@ private fun ChoicePill(
         animationSpec = tween(180),
         label = "pillForeground",
     )
-    Surface(
-        shape = CircleShape,
-        color = background,
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                color = foreground,
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
+            .background(background)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
             )
-        }
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = foreground,
+        )
     }
 }
 

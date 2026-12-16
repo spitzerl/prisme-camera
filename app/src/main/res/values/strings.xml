@@ -83,12 +83,6 @@
     <!-- Réglages -->
     <string name="settings_title">Réglages</string>
     <string name="settings_subtitle">Prisme reste local. Rien ne quitte ton téléphone.</string>
-    <string name="settings_status_title">Prochaine photo</string>
-    <string name="status_metadata_stripped">Métadonnées supprimées</string>
-    <string name="status_metadata_kept">Métadonnées conservées</string>
-    <string name="status_location_off">Position désactivée</string>
-    <string name="status_location_on">Position activée</string>
-    <string name="status_no_network">Aucun réseau</string>
     <string name="section_capture">Capture</string>
     <string name="section_video">Vidéo</string>
     <string name="section_privacy">Confidentialité</string>

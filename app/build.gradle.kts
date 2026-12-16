@@ -24,6 +24,18 @@ android {
         }
     }
 
+    val releaseKeystore = providers.environmentVariable("PRISME_KEYSTORE_PATH").orNull
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("PRISME_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("PRISME_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("PRISME_KEY_PASSWORD").orNull
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -32,6 +44,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
             applicationIdSuffix = ".dev"

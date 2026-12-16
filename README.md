@@ -140,7 +140,52 @@ L'APK debug utilise l'identifiant `dev.spitzerl.prisme.dev` pour cohabiter avec 
 ./gradlew :app:assembleRelease
 ```
 
-Le projet produit un APK release **non signé** (`app/build/outputs/apk/release/app-release-unsigned.apk`). Signez-le avec votre propre clé (`apksigner`) avant distribution ; ne commitez jamais de keystore. La minification R8 et la suppression des ressources sont activées.
+Sans variables d'environnement, le projet produit un APK release **non signé** (`app/build/outputs/apk/release/app-release-unsigned.apk`). Pour produire l'APK signé (`app-release.apk`), fournissez la clé de release via l'environnement :
+
+```bash
+export PRISME_KEYSTORE_PATH=/chemin/vers/prisme-release.jks
+export PRISME_KEYSTORE_PASSWORD='...'
+export PRISME_KEY_ALIAS=prisme
+export PRISME_KEY_PASSWORD='...'
+./gradlew :app:assembleRelease
+```
+
+Ne commitez jamais de keystore ni de mot de passe. La minification R8 et la suppression des ressources sont activées.
+
+### Distribution et mises à jour (GitHub Releases + dépôt F-Droid)
+
+Chaque tag `vX.Y.Z` (doit correspondre à `versionName`, avec un `versionCode` strictement croissant) déclenche `.github/workflows/release.yml`, qui :
+
+1. construit l'APK release signé ;
+2. crée la release GitHub avec l'APK en pièce jointe ;
+3. publie l'APK et l'index signé dans un dépôt F-Droid auto-hébergé sur la branche `gh-pages`, servi par GitHub Pages.
+
+Configuration unique du dépôt GitHub :
+
+1. Générer une clé de signature pérenne (à sauvegarder, elle est obligatoire pour que les mises à jour s'installent par-dessus) :
+   ```bash
+   keytool -genkeypair -v -storetype PKCS12 -keystore prisme-release.jks \
+     -alias prisme -keyalg RSA -keysize 4096 -validity 10000
+   base64 -w0 prisme-release.jks
+   ```
+2. Ajouter dans **Settings → Secrets and variables → Actions** :
+   - `PRISME_KEYSTORE_BASE64` : contenu base64 du keystore ;
+   - `PRISME_KEYSTORE_PASSWORD` : mot de passe du keystore ;
+   - `PRISME_KEY_ALIAS` : alias de la clé (`prisme`) ;
+   - `PRISME_KEY_PASSWORD` : mot de passe de la clé (identique au précédent avec PKCS12).
+3. Activer **Settings → Pages → Source : Deploy from a branch**, branche `gh-pages`, dossier `/ (root)`. La branche est créée au premier tag.
+4. Mettre à jour `versionCode` et `versionName` dans `app/build.gradle.kts`, puis pousser le tag :
+   ```bash
+   git tag v0.3.0 && git push origin v0.3.0
+   ```
+
+Pour recevoir les mises à jour dans F-Droid : **Paramètres → Dépôts → Ajouter un dépôt** et saisir :
+
+```
+https://spitzerl.github.io/prisme-camera/fdroid/repo
+```
+
+F-Droid vérifie l'index avec la clé de signature du dépôt et propose automatiquement les versions dont le `versionCode` est supérieur. Les métadonnées affichées (description, licence, catégorie) sont dans `fdroid/metadata/dev.spitzerl.prisme.yml`. La clé utilisée pour signer l'APK sert aussi à signer l'index du dépôt : si elle change, les utilisateurs devront supprimer puis réajouter le dépôt et réinstaller l'application.
 
 ### Installation sur GrapheneOS
 
