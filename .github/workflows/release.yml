@@ -18,7 +18,6 @@ jobs:
     timeout-minutes: 45
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
-      PRISME_KEYSTORE_PATH: ${{ runner.temp }}/prisme-release.jks
       PRISME_KEYSTORE_PASSWORD: ${{ secrets.PRISME_KEYSTORE_PASSWORD }}
       PRISME_KEY_ALIAS: ${{ secrets.PRISME_KEY_ALIAS }}
       PRISME_KEY_PASSWORD: ${{ secrets.PRISME_KEY_PASSWORD }}
@@ -68,8 +67,10 @@ jobs:
         env:
           PRISME_KEYSTORE_BASE64: ${{ secrets.PRISME_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "$PRISME_KEYSTORE_BASE64" | base64 --decode > "$PRISME_KEYSTORE_PATH"
-          chmod 600 "$PRISME_KEYSTORE_PATH"
+          KEYSTORE_PATH="$RUNNER_TEMP/prisme-release.jks"
+          echo "PRISME_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          printf '%s' "$PRISME_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
 
       - name: Build release signé
         run: ./gradlew :app:assembleRelease
