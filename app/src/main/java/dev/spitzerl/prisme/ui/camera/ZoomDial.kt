@@ -53,13 +53,16 @@ internal fun ZoomDial(
     val f = fraction.coerceIn(0f, 1f)
     val ticks = remember(zoom.min, zoom.max) { ZoomMath.rulerTicks(zoom.min, zoom.max) }
     val textMeasurer = rememberTextMeasurer()
+    val onLight = LocalCameraLightBackground.current
+    val ink = if (onLight) CameraInk else Color.White
+    val valueInk = if (onLight) CameraAccentOnLight else CameraWarm
     val labelStyle = TextStyle(
-        color = Color.White.copy(alpha = 0.86f),
+        color = ink.copy(alpha = 0.86f),
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,
     )
     val valueStyle = TextStyle(
-        color = CameraWarm,
+        color = valueInk,
         fontSize = 17.sp,
         fontWeight = FontWeight.Bold,
     )
@@ -81,7 +84,7 @@ internal fun ZoomDial(
 
     Box(modifier = boxModifier) {
         Canvas(modifier = canvasModifier) {
-            drawFadedBackground(vertical = vertical)
+            drawFadedBackground(vertical = vertical, onLight = onLight)
 
             val length = if (vertical) size.height else size.width
             val pixelsPerFraction = length / RULER_SPAN
@@ -97,7 +100,7 @@ internal fun ZoomDial(
                 if (position < 0f || position > length) return@forEach
                 val major = ZoomMath.isMajorRulerTick(value)
                 val edgeFade = min(position / edgeStart, (length - position) / (length - edgeEnd)).coerceIn(0f, 1f)
-                val tickColor = Color.White.copy(alpha = (if (major) 0.92f else 0.42f) * edgeFade)
+                val tickColor = ink.copy(alpha = (if (major) 0.92f else 0.42f) * edgeFade)
                 val tickLength = if (major) majorLength else minorLength
                 val tickWidth = (if (major) 1.6.dp else 1.dp).toPx()
 
@@ -146,13 +149,13 @@ internal fun ZoomDial(
             if (vertical) {
                 val centerY = size.height / 2f
                 drawLine(
-                    color = CameraWarm,
+                    color = valueInk,
                     start = Offset(size.width - 26.dp.toPx(), centerY),
                     end = Offset(size.width, centerY),
                     strokeWidth = 2.2.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
-                drawCircle(CameraWarm, radius = 2.2.dp.toPx(), center = Offset(size.width - 26.dp.toPx(), centerY))
+                drawCircle(valueInk, radius = 2.2.dp.toPx(), center = Offset(size.width - 26.dp.toPx(), centerY))
                 val value = textMeasurer.measure(valueLabel, valueStyle)
                 drawRotatedText(
                     layout = value,
@@ -165,13 +168,13 @@ internal fun ZoomDial(
             } else {
                 val centerX = size.width / 2f
                 drawLine(
-                    color = CameraWarm,
+                    color = valueInk,
                     start = Offset(centerX, 0f),
                     end = Offset(centerX, 28.dp.toPx()),
                     strokeWidth = 2.2.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
-                drawCircle(CameraWarm, radius = 2.2.dp.toPx(), center = Offset(centerX, 30.dp.toPx()))
+                drawCircle(valueInk, radius = 2.2.dp.toPx(), center = Offset(centerX, 30.dp.toPx()))
                 val value = textMeasurer.measure(valueLabel, valueStyle)
                 drawRotatedText(
                     layout = value,
@@ -190,11 +193,12 @@ internal fun ZoomDial(
  * Glass background that fades away from every edge except the one the ruler
  * sits on: the right edge for a vertical ruler, the bottom edge for a horizontal one.
  */
-private fun DrawScope.drawFadedBackground(vertical: Boolean) {
+private fun DrawScope.drawFadedBackground(vertical: Boolean, onLight: Boolean) {
+    val glass = if (onLight) CameraGlassOnLight else CameraGlass
     if (vertical) {
         drawRect(
             brush = Brush.horizontalGradient(
-                listOf(Color.Transparent, CameraGlass),
+                listOf(Color.Transparent, glass),
                 startX = 0f,
                 endX = size.width,
             ),
@@ -221,8 +225,8 @@ private fun DrawScope.drawFadedBackground(vertical: Boolean) {
         drawRect(
             brush = Brush.horizontalGradient(
                 0f to Color.Transparent,
-                0.28f to CameraGlass,
-                0.72f to CameraGlass,
+                0.28f to glass,
+                0.72f to glass,
                 1f to Color.Transparent,
             ),
         )

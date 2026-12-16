@@ -65,6 +65,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             next.videoFolderUri?.let { preferences[Keys.VIDEO_FOLDER] = it } ?: preferences.remove(Keys.VIDEO_FOLDER)
             preferences[Keys.HDR] = next.hdrEnabled
             preferences[Keys.STABILIZATION] = next.imageStabilization
+            preferences[Keys.MIRROR_SELFIE] = next.mirrorSelfie
         }
         updated?.let(::writeSnapshot)
     }
@@ -105,6 +106,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             .putString("video_folder_uri", settings.videoFolderUri)
             .putBoolean("hdr_enabled", settings.hdrEnabled)
             .putBoolean("image_stabilization", settings.imageStabilization)
+            .putBoolean("mirror_selfie", settings.mirrorSelfie)
             .apply()
     }
 
@@ -130,6 +132,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             videoFolderUri = snapshot.getString("video_folder_uri", null),
             hdrEnabled = snapshot.getBoolean("hdr_enabled", defaults.hdrEnabled),
             imageStabilization = snapshot.getBoolean("image_stabilization", defaults.imageStabilization),
+            mirrorSelfie = snapshot.getBoolean("mirror_selfie", defaults.mirrorSelfie),
         ).let { loaded ->
             if (loaded.metadataMode == MetadataMode.STRICT) loaded.copy(saveLocation = false) else loaded
         }
@@ -158,6 +161,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             videoFolderUri = preferences[Keys.VIDEO_FOLDER],
             hdrEnabled = preferences[Keys.HDR] ?: defaults.hdrEnabled,
             imageStabilization = preferences[Keys.STABILIZATION] ?: defaults.imageStabilization,
+            mirrorSelfie = preferences[Keys.MIRROR_SELFIE] ?: defaults.mirrorSelfie,
         ).let { loaded ->
             // Never allow a stored inconsistent state to leak location.
             if (loaded.metadataMode == MetadataMode.STRICT) loaded.copy(saveLocation = false) else loaded
@@ -187,5 +191,6 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         val VIDEO_FOLDER = stringPreferencesKey("video_folder_uri")
         val HDR = booleanPreferencesKey("hdr_enabled")
         val STABILIZATION = booleanPreferencesKey("image_stabilization")
+        val MIRROR_SELFIE = booleanPreferencesKey("mirror_selfie")
     }
 }

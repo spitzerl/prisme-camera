@@ -17,7 +17,6 @@
     <!-- Caméra -->
     <string name="mode_photo">Photo</string>
     <string name="mode_night">Nuit</string>
-    <string name="mode_quick_shot">Rapide</string>
     <string name="mode_video">Vidéo</string>
     <string name="cd_switch_camera">Changer d’objectif</string>
     <string name="cd_gallery">Ouvrir la galerie des photos prises</string>
@@ -110,6 +109,9 @@
     <string name="setting_ratio_title">Format photo</string>
     <string name="setting_ratio_desc">Cadrage du viseur et de la photo : 4:3, 1:1 ou 16:9</string>
     <string name="setting_grid_title">Grille</string>
+    <string name="setting_grid_desc">Repères des tiers sur le viseur</string>
+    <string name="setting_mirror_selfie_title">Inverser les selfies</string>
+    <string name="setting_mirror_selfie_desc">Effet miroir horizontal sur les photos prises avec la caméra avant</string>
     <string name="setting_hdr_title">HDR</string>
     <string name="setting_hdr_desc">Couleurs plus naturelles et éclatantes, appliquées après capture</string>
     <string name="setting_stabilization_title">Stabilisation d’image</string>
@@ -119,7 +121,6 @@
     <string name="setting_zoom_adaptive_desc">Plus le doigt va vite, plus la molette avance</string>
     <string name="setting_zoom_sensitivity_title">Niveau de sensibilité</string>
     <string name="setting_zoom_sensitivity_desc">Vitesse de défilement de la molette de zoom</string>
-    <string name="setting_grid_desc">Repères des tiers sur le viseur</string>
     <string name="setting_timer_title">Minuteur</string>
     <string name="setting_timer_desc">Délai avant le déclenchement</string>
     <string name="setting_flash_title">Flash</string>

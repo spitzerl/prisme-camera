@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Cameraswitch
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ColorLens
@@ -276,6 +277,14 @@ fun SettingsScreen(
                             ),
                             selected = settings.flash,
                             onSelect = { value -> onUpdateSettings { it.copy(flash = value) } },
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.Cameraswitch,
+                            title = stringResource(R.string.setting_mirror_selfie_title),
+                            description = stringResource(R.string.setting_mirror_selfie_desc),
+                            checked = settings.mirrorSelfie,
+                            onCheckedChange = { value -> onUpdateSettings { it.copy(mirrorSelfie = value) } },
                         )
                         SettingsDivider()
                         SettingsSwitchRow(

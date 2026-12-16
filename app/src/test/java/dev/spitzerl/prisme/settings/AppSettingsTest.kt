@@ -17,6 +17,7 @@ class AppSettingsTest {
         assertEquals(PhotoRatio.FOUR_THREE, settings.photoRatio)
         assertTrue(settings.gridEnabled)
         assertTrue(settings.shutterSound)
+        assertFalse(settings.mirrorSelfie)
     }
 
     @Test

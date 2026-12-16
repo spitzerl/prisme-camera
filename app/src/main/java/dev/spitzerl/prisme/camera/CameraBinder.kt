@@ -7,10 +7,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Range
@@ -65,13 +61,16 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.math.log2
-import kotlin.math.pow
-import kotlin.math.roundToInt
 
-enum class CaptureMode { PHOTO, NIGHT, QUICK_SHOT, VIDEO }
+enum class CaptureMode { PHOTO, NIGHT, VIDEO }
 
 enum class LensFacing { BACK, FRONT }
+
+data class CameraCapabilities(
+    val hasFlash: Boolean = false,
+    val exposureCompensationSupported: Boolean = false,
+    val lowLightBoostSupported: Boolean = false,
+)
 
 data class ZoomRange(
     val min: Float = 1f,
@@ -119,21 +118,12 @@ class CameraBinder(
     private var boundCameraInfo: CameraInfo? = null
     private var boundFrameRateRange: Range<Int>? = null
     private var boundStabilization: Boolean = false
-    private var quickShot: Boolean = false
-    private var ambientLux: Float = 300f
-    private val sensorManager = context.getSystemService(SensorManager::class.java)
-    private val lightSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_LIGHT)
-    private val lightListener = object : SensorEventListener {
-        override fun onSensorChanged(event: SensorEvent) {
-            ambientLux = event.values.firstOrNull()?.coerceAtLeast(1f) ?: ambientLux
-            if (quickShot) camera?.let { applyCamera2Tuning(it) }
-        }
-
-        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-    }
 
     private val _zoom = MutableStateFlow(ZoomRange())
     val zoom: StateFlow<ZoomRange> = _zoom.asStateFlow()
+
+    private val _capabilities = MutableStateFlow(CameraCapabilities())
+    val capabilities: StateFlow<CameraCapabilities> = _capabilities.asStateFlow()
 
     private val _recordingState = MutableStateFlow(RecordingState())
     val recordingState: StateFlow<RecordingState> = _recordingState.asStateFlow()
@@ -222,8 +212,17 @@ class CameraBinder(
                 boundCameraInfo = cameraInfo
                 boundFrameRateRange = frameRateRange
                 boundStabilization = stabilization
+                _capabilities.value = CameraCapabilities(
+                    hasFlash = runCatching { boundCamera.cameraInfo.hasFlashUnit() }.getOrDefault(false),
+                    exposureCompensationSupported = runCatching {
+                        boundCamera.cameraInfo.exposureState.isExposureCompensationSupported
+                    }.getOrDefault(false),
+                    lowLightBoostSupported = runCatching {
+                        boundCamera.cameraInfo.isLowLightBoostSupported()
+                    }.getOrDefault(false),
+                )
                 applyCamera2Tuning(boundCamera)
-                applyExposureBoost()
+                applyNightBoost()
                 _bound.value = true
             }
         }
@@ -271,64 +270,24 @@ class CameraBinder(
                 options.setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, desired)
             }
         }
-        if (quickShot) {
-            quickShotExposure(info)?.let { (exposureNs, iso) ->
-                options.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
-                options.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposureNs)
-                options.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
-            }
-            if (info?.isLowLightBoostSupported() == true) {
-                runCatching { boundCamera.cameraControl.enableLowLightBoostAsync(false) }
-            }
-        }
         runCatching {
             Camera2CameraControl.from(boundCamera.cameraControl)
                 .setCaptureRequestOptions(options.build())
         }
     }
 
-    /**
-     * Very short manual exposure for Quick Shot: keeps ISO in the sensor range,
-     * picks between 1/10000 s and 1/500 s depending on ambient light.
-     */
-    private fun quickShotExposure(info: CameraInfo?): Pair<Long, Int>? {
-        val lux = ambientLux.coerceAtLeast(5f)
-        val ev = log2(lux.toDouble()) - 2.0
-        val aperture = 1.8
-        val n2 = aperture * aperture
-        val idealSeconds = n2 / 2.0.pow(ev)
-        val seconds = idealSeconds.coerceIn(MIN_QUICK_EXPOSURE_SECONDS, MAX_QUICK_EXPOSURE_SECONDS)
-        val sensitivityRange = info?.let {
-            runCatching {
-                Camera2CameraInfo.from(it)
-                    .getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
-            }.getOrNull()
-        }
-        val minIso = sensitivityRange?.lower ?: 50
-        val maxIso = sensitivityRange?.upper ?: 12800
-        val iso = (100.0 * n2 / (seconds * 2.0.pow(ev))).roundToInt().coerceIn(minIso, maxIso)
-        return (seconds * 1_000_000_000.0).toLong() to iso
-    }
-
-    /** Quick Shot skips post-processing and uses a very short manual exposure. */
-    fun setQuickShot(enabled: Boolean) {
-        if (quickShot == enabled) return
-        quickShot = enabled
-        val sm = sensorManager
-        val light = lightSensor
-        if (sm != null && light != null) {
-            runCatching {
-                if (enabled) sm.registerListener(lightListener, light, SensorManager.SENSOR_DELAY_NORMAL)
-                else sm.unregisterListener(lightListener)
-            }
-        }
-        camera?.let { applyCamera2Tuning(it) }
-    }
-
-    /** Night mode lifts the exposure a little; the effect is reapplied on next bind. */
+    /** Night mode uses low-light boost and exposure compensation when the camera exposes them. */
     fun setNightBoost(enabled: Boolean) {
+        if (nightBoost == enabled) return
         nightBoost = enabled
+        applyNightBoost()
+    }
+
+    private fun applyNightBoost() {
         applyExposureBoost()
+        val boundCamera = camera ?: return
+        if (!runCatching { boundCamera.cameraInfo.isLowLightBoostSupported() }.getOrDefault(false)) return
+        runCatching { boundCamera.cameraControl.enableLowLightBoostAsync(nightBoost) }
     }
 
     private fun applyExposureBoost() {
@@ -494,13 +453,13 @@ class CameraBinder(
 
     fun unbind() {
         stopRecordingInternal()
-        sensorManager?.let { runCatching { it.unregisterListener(lightListener) } }
         detachZoomObserver()
         provider?.unbindAll()
         camera = null
         imageCapture = null
         videoCapture = null
         boundRequest = null
+        _capabilities.value = CameraCapabilities()
         _bound.value = false
         _zoom.value = ZoomRange()
     }
@@ -533,8 +492,6 @@ class CameraBinder(
     companion object {
         const val VIDEO_DIRECTORY = "Movies/Prisme"
         private const val NIGHT_EXPOSURE_INDEX = 6
-        private const val MIN_QUICK_EXPOSURE_SECONDS = 0.0001
-        private const val MAX_QUICK_EXPOSURE_SECONDS = 0.002
 
         @Volatile
         private var cachedProviderFuture: ListenableFuture<ProcessCameraProvider>? = null

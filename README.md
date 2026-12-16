@@ -4,7 +4,7 @@
 
 **La photo, sans traces.** Une caméra Android privée, pensée d'abord pour le **Google Pixel 9 sous GrapheneOS**, avec une interface **Material 3 Expressive** volontairement simple.
 
-> **État : v0.2.0.** Interface simplifiée : plus de filtres ni d'atelier de retouche, un viseur cadré en 4:3 / 1:1 / 16:9, un réglage précis du zoom au demi-cercle et une galerie en lecture seule des photos prises. Les fonctions computationnelles avancées (HDR multi-images, mode Nuit, RAW, 50 Mpx, portrait, 4K60) restent planifiées. Voir [la feuille de route](#feuille-de-route) et [`docs/PARITY.md`](docs/PARITY.md).
+> **État : v0.3.0.** Interface simplifiée : plus de filtres ni d'atelier de retouche, un viseur cadré en 4:3 / 1:1 / 16:9, un réglage précis du zoom au demi-cercle et une galerie en lecture seule des photos prises. Les fonctions computationnelles avancées (HDR multi-images, mode Nuit, RAW, 50 Mpx, portrait, 4K60) restent planifiées. Voir [la feuille de route](#feuille-de-route) et [`docs/PARITY.md`](docs/PARITY.md).
 
 ## Aperçu
 
@@ -30,7 +30,7 @@
 | **Confidentialité** | Mode **Strict** par défaut (photo réencodée sans EXIF/GPS/XMP), mode **Expert** opt-in, position uniquement en Expert + permission, aucune permission réseau | Les vidéos conservent leurs métadonnées de conteneur ; en mode Expert, un recadrage 1:1 est réencodé et perd ses EXIF |
 | **Interface** | Material 3 Expressive, couleurs dynamiques Material You, thème clair/sombre/système, Manrope, en-tête de raccourcis **format, flash et minuteur** (menus déployés sous la barre) et bascule **Full HD / 4K** en vidéo, modes `Photo · Vidéo` | Interface en français uniquement ; orientation portrait fixe |
 | **Stockage** | MediaStore : `Pictures/Prisme` pour les photos, `Movies/Prisme` pour les vidéos. Aucune permission de stockage large | Les fichiers restent lisibles par les autres applications ayant accès aux médias |
-| **Appareils** | Cible de référence : **Pixel 9** sous GrapheneOS | Non validé sur matériel Pixel 9 à ce stade ; les autres Pixel et appareils sont hors périmètre |
+| **Appareils** | Compatible **Android 13 et plus récent** (API 33 minimum). Cible de référence : **Pixel 9** sous GrapheneOS | Non validé sur matériel Pixel 9 à ce stade ; sur les autres appareils (Redmi, etc.), le rendu, les qualités vidéo et les paliers de zoom dépendent du matériel et de la couche constructeur |
 
 ### Ce que Prisme n'essaie pas de faire
 

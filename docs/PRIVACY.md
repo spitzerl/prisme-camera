@@ -1,8 +1,8 @@
 # Confidentialité et modèle de menace
 
-Document de référence pour **Prisme 0.2.0** (`dev.spitzerl.prisme`). Il décrit les données que l'application traite, où elles vont, ce qu'elle protège et ce qu'elle ne protège pas encore.
+Document de référence pour **Prisme 0.3.0** (`dev.spitzerl.prisme`). Il décrit les données que l'application traite, où elles vont, ce qu'elle protège et ce qu'elle ne protège pas encore.
 
-> **Périmètre.** Prisme 0.2 est en développement. Ce document fixe la politique et les garanties visées ; les points non implémentés sont signalés explicitement (« non couvert »). Les commandes de la section « Vérifier soi-même » permettent de contrôler le build publié.
+> **Périmètre.** Prisme 0.3 est en développement. Ce document fixe la politique et les garanties visées ; les points non implémentés sont signalés explicitement (« non couvert »). Les commandes de la section « Vérifier soi-même » permettent de contrôler le build publié.
 
 ## En bref
 
@@ -11,7 +11,7 @@ Document de référence pour **Prisme 0.2.0** (`dev.spitzerl.prisme`). Il décri
 | Réseau | Aucune permission `INTERNET` ni `ACCESS_NETWORK_STATE` ; aucun Play Services, analytics, publicité ni compte. |
 | Stockage | Local, via MediaStore : `Pictures/Prisme` (photos) et `Movies/Prisme` (vidéos). |
 | Permissions | `CAMERA` ; `RECORD_AUDIO` uniquement pour la vidéo avec son ; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` uniquement en mode Expert avec l'option position activée. |
-| Métadonnées photo | Mode Strict par défaut : réencodage sans EXIF/GPS/XMP/commentaire/miniature, orientation intégrée aux pixels. Mode Expert : JPEG brut conservé en 4:3 et 16:9 ; en 1:1, le recadrage réencode sans EXIF. |
+| Métadonnées photo | Mode Strict par défaut : réencodage sans EXIF/GPS/XMP/commentaire/miniature, orientation intégrée aux pixels. Mode Expert : JPEG brut conservé en 4:3 et 16:9, sauf selfie inversé ou recadrage 1:1 qui réencodent sans EXIF. |
 | Métadonnées vidéo | **Non supprimées en v0.2** : limite connue. |
 | Galerie | Lecture seule, sans permission de bibliothèque média : elle lit les photos créées par Prisme dans l'installation courante. Aucune retouche, aucun filtre, aucun partage intégré. |
 | Sauvegarde Android | Désactivée (`allowBackup="false"`, règles d'extraction excluant tout). |
@@ -44,7 +44,7 @@ Capteur / micro
   └─> CameraX (mémoire de l'application)
         ├─> Mode Strict : décodage, orientation, recadrage éventuel, réencodage sans EXIF
         │                 └─> MediaStore : Pictures/Prisme, Movies/Prisme
-        └─> Mode Expert : JPEG brut conservé en 4:3 / 16:9, réencodé en 1:1
+        └─> Mode Expert : JPEG brut conservé en 4:3 / 16:9, réencodé en 1:1 ou selfie inversé
                           (+ position si l'option est activée)
                           └─> MediaStore : Pictures/Prisme, Movies/Prisme
 
@@ -85,7 +85,7 @@ Précisions :
 ### Mode Expert (opt-in)
 
 - Activé uniquement par un choix explicite dans les réglages ; ce n'est pas le comportement par défaut.
-- En **4:3** et **16:9**, sans position, le JPEG brut de CameraX est conservé tel quel : les EXIF techniques, la date, le modèle et la miniature éventuelle restent présents.
+- En **4:3** et **16:9**, sans position, le JPEG brut de CameraX est conservé tel quel : les EXIF techniques, la date, le modèle et la miniature éventuelle restent présents. Exception : avec l'option « Inverser les selfies » sur la caméra avant, l'effet miroir impose un réencodage sans EXIF.
 - En **1:1**, le recadrage centré est appliqué aux pixels : la photo est réencodée sans EXIF, même en mode Expert.
 - La position reste une sous-option distincte, désactivée par défaut. Elle n'ajoute des coordonnées GPS que si le mode Expert et l'option position sont tous deux activés. Si la photo est réencodée (1:1), les coordonnées sont ajoutées au fichier réencodé.
 - Revenir en mode Strict n'efface pas les métadonnées des fichiers déjà enregistrés.

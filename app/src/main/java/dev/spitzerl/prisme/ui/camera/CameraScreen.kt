@@ -3,6 +3,9 @@
 package dev.spitzerl.prisme.ui.camera
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.MediaActionSound
@@ -195,6 +198,7 @@ private fun CameraContent(
     var countdown by remember { mutableStateOf<Int?>(null) }
     var countdownJob by remember { mutableStateOf<Job?>(null) }
     var stopping by remember { mutableStateOf(false) }
+    var screenFlashOn by remember { mutableStateOf(false) }
     var bindError by remember { mutableStateOf<String?>(null) }
     var bindNonce by remember { mutableIntStateOf(0) }
     var bindSucceededOnce by remember { mutableStateOf(false) }
@@ -231,6 +235,7 @@ private fun CameraContent(
     }
 
     val zoom by binder.zoom.collectAsStateWithLifecycle()
+    val capabilities by binder.capabilities.collectAsStateWithLifecycle()
     val recording by binder.recordingState.collectAsStateWithLifecycle()
     val bound by binder.bound.collectAsStateWithLifecycle()
     val isBound = bound && bindError == null
@@ -238,6 +243,24 @@ private fun CameraContent(
     val sound = remember { MediaActionSound() }
     DisposableEffect(sound) {
         onDispose { sound.release() }
+    }
+
+    var screenFlashBrightness by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(screenFlashOn) {
+        val window = context.findActivity()?.window ?: return@LaunchedEffect
+        if (screenFlashOn) {
+            screenFlashBrightness = window.attributes.screenBrightness
+            val attributes = window.attributes
+            attributes.screenBrightness = 1f
+            window.attributes = attributes
+        } else {
+            screenFlashBrightness?.let { previous ->
+                val attributes = window.attributes
+                attributes.screenBrightness = previous
+                window.attributes = attributes
+            }
+            screenFlashBrightness = null
+        }
     }
 
     LaunchedEffect(settings.photoFolderUri) {
@@ -252,12 +275,14 @@ private fun CameraContent(
 
     LaunchedEffect(mode) {
         binder.setNightBoost(mode == CaptureMode.NIGHT)
-        binder.setQuickShot(mode == CaptureMode.QUICK_SHOT)
     }
 
     val effectiveRatio = if (mode == CaptureMode.VIDEO) PhotoRatio.SIXTEEN_NINE else settings.photoRatio
     val captureAspect = settings.photoRatio.toCameraXAspectRatio()
     val bindQuality = settings.videoQuality
+    val frontFillLight = facing == LensFacing.FRONT &&
+        mode != CaptureMode.VIDEO &&
+        settings.flash != FlashSetting.OFF
 
     LaunchedEffect(facing, captureAspect, bindQuality, settings.imageStabilization, bindNonce) {
         try {
@@ -308,13 +333,21 @@ private fun CameraContent(
         isCapturing = true
         val capturedSettings = settings
         val capturedMode = mode
+        val useScreenFlash = facing == LensFacing.FRONT && capturedSettings.flash != FlashSetting.OFF
+        val mirrorSelfie = facing == LensFacing.FRONT && capturedSettings.mirrorSelfie
         scope.launch {
             val payload = try {
-                binder.takePhoto(capturedSettings.flash)
+                if (useScreenFlash) {
+                    screenFlashOn = true
+                    delay(SCREEN_FLASH_LEAD_MILLIS)
+                }
+                binder.takePhoto(if (useScreenFlash) FlashSetting.OFF else capturedSettings.flash)
             } catch (error: Exception) {
                 isCapturing = false
                 showMessage(resources.getString(R.string.capture_error, error.message ?: "erreur inconnue"))
                 return@launch
+            } finally {
+                if (useScreenFlash) screenFlashOn = false
             }
             // The shutter is free again as soon as the sensor returned the frame.
             isCapturing = false
@@ -323,14 +356,6 @@ private fun CameraContent(
 
             container.processingScope.launch {
                 try {
-                    if (capturedMode == CaptureMode.QUICK_SHOT) {
-                        val uri = container.photoStore.saveJpeg(payload.jpeg, capturedSettings.photoFolderUri)
-                        withContext(Dispatchers.Main) {
-                            lastPhotoUri = uri
-                            showMessage(resources.getString(R.string.capture_saved))
-                        }
-                        return@launch
-                    }
                     val location = if (capturedSettings.effectiveLocationEnabled) {
                         container.locationSource.current()
                     } else {
@@ -342,6 +367,7 @@ private fun CameraContent(
                         ratio = capturedSettings.photoRatio,
                         location = location,
                         night = capturedMode == CaptureMode.NIGHT,
+                        mirror = mirrorSelfie,
                     )
                     val uri = container.photoStore.saveJpeg(jpeg, capturedSettings.photoFolderUri)
                     withContext(Dispatchers.Main) {
@@ -496,11 +522,14 @@ private fun CameraContent(
         }
     }
 
-    CompositionLocalProvider(LocalControlAngle provides rotation.controlAngle) {
+    CompositionLocalProvider(
+        LocalControlAngle provides rotation.controlAngle,
+        LocalCameraLightBackground provides frontFillLight,
+    ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(if (frontFillLight) Color.White else Color.Black),
         ) {
             val density = LocalDensity.current
             val screenWidthPx = constraints.maxWidth.toFloat()
@@ -577,27 +606,33 @@ private fun CameraContent(
 
             // Scrims are only needed when controls sit on top of the image (16:9 / video).
             if (controlsOverlayPreview) {
+                val topScrim = if (frontFillLight) {
+                    listOf(
+                        Color.White.copy(alpha = 0.92f),
+                        Color.White.copy(alpha = 0.35f),
+                        Color.Transparent,
+                    )
+                } else {
+                    listOf(CameraGlassStrong, CameraGlass.copy(alpha = 0.3f), Color.Transparent)
+                }
+                val bottomScrim = if (frontFillLight) {
+                    listOf(Color.Transparent, Color.White.copy(alpha = 0.72f), Color.White.copy(alpha = 0.96f))
+                } else {
+                    listOf(Color.Transparent, CameraGlass, CameraGlassStrong)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(178.dp)
                         .align(Alignment.TopCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(CameraGlassStrong, CameraGlass.copy(alpha = 0.3f), Color.Transparent),
-                            ),
-                        ),
+                        .background(Brush.verticalGradient(topScrim)),
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(340.dp)
                         .align(Alignment.BottomCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, CameraGlass, CameraGlassStrong),
-                            ),
-                        ),
+                        .background(Brush.verticalGradient(bottomScrim)),
                 )
             }
 
@@ -622,6 +657,7 @@ private fun CameraContent(
                     enabled = controlsEnabled,
                     privacy = settings.photoPrivacy,
                     hdrEnabled = settings.hdrEnabled,
+                    flashAvailable = facing == LensFacing.FRONT || capabilities.hasFlash,
                     onOpenQuickSettings = onOpenSettings,
                     onCycleRatio = cycleRatio,
                     onCycleFlash = cycleFlash,
@@ -801,6 +837,19 @@ private fun CameraContent(
                 )
             }
 
+            AnimatedVisibility(
+                visible = screenFlashOn,
+                enter = fadeIn(tween(40)),
+                exit = fadeOut(tween(140)),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White),
+                )
+            }
+
         }
 
     }
@@ -811,5 +860,13 @@ private fun CameraContent(
             onDismiss = { showGallery = false },
         )
     }
+}
+
+private const val SCREEN_FLASH_LEAD_MILLIS = 320L
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 

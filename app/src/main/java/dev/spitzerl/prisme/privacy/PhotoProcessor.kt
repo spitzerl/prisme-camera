@@ -35,13 +35,14 @@ class PhotoProcessor(private val context: Context) {
         ratio: PhotoRatio,
         location: GeoPoint?,
         night: Boolean = false,
+        mirror: Boolean = false,
     ): ByteArray {
         val strict = settings.metadataMode == MetadataMode.STRICT
         val squareCrop = ratio == PhotoRatio.SQUARE
         val hdr = settings.hdrEnabled
         val needsTonePass = hdr || night
 
-        if (!strict && !squareCrop && !needsTonePass) {
+        if (!strict && !squareCrop && !mirror && !needsTonePass) {
             return if (settings.effectiveLocationEnabled && location != null) {
                 attachLocation(capture.jpeg, location)
             } else {
@@ -52,7 +53,8 @@ class PhotoProcessor(private val context: Context) {
         val bitmap = decodeJpeg(capture.jpeg)
             ?: error("Impossible de décoder la photo capturée")
         val oriented = rotate(bitmap, capture.rotationDegrees)
-        var framed = if (squareCrop) centerCropSquare(oriented) else oriented
+        val mirrored = if (mirror) mirrorHorizontal(oriented) else oriented
+        var framed = if (squareCrop) centerCropSquare(mirrored) else mirrored
         if (hdr) framed = applyHdrTone(framed)
         if (night) framed = applyNightTone(framed)
         val encoded = encodeJpeg(framed)
@@ -77,6 +79,15 @@ class PhotoProcessor(private val context: Context) {
         val rotated = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
         if (rotated !== source) source.recycle()
         return rotated
+    }
+
+    private fun mirrorHorizontal(source: Bitmap): Bitmap {
+        val matrix = Matrix().apply {
+            postScale(-1f, 1f, source.width / 2f, source.height / 2f)
+        }
+        val mirrored = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+        if (mirrored !== source) source.recycle()
+        return mirrored
     }
 
     private fun centerCropSquare(source: Bitmap): Bitmap {

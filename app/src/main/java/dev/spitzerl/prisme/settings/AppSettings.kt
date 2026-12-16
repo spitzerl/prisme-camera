@@ -87,6 +87,7 @@ data class AppSettings(
     val videoFolderUri: String? = null,
     val hdrEnabled: Boolean = false,
     val imageStabilization: Boolean = true,
+    val mirrorSelfie: Boolean = false,
 ) {
     /** Location can only be attached in Expert mode; Strict always wins. */
     val effectiveLocationEnabled: Boolean

@@ -115,6 +115,7 @@ internal fun CameraTopBar(
     ratio: PhotoRatio,
     privacy: PhotoPrivacy,
     hdrEnabled: Boolean,
+    flashAvailable: Boolean,
     videoQuality: VideoQuality,
     audioEnabled: Boolean,
     recording: RecordingState,
@@ -153,7 +154,7 @@ internal fun CameraTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when (mode) {
-                CaptureMode.PHOTO, CaptureMode.NIGHT, CaptureMode.QUICK_SHOT -> {
+                CaptureMode.PHOTO, CaptureMode.NIGHT -> {
                     val ratioLabel = stringResource(ratio.labelRes())
                     QuickButton(
                         icon = Icons.Rounded.AspectRatio,
@@ -162,14 +163,16 @@ internal fun CameraTopBar(
                         enabled = enabled,
                         onClick = onCycleRatio,
                     )
-                    QuickButton(
-                        icon = flash.icon(),
-                        label = flash.label(),
-                        contentDescription = stringResource(R.string.cd_flash, flash.label()),
-                        active = flash != FlashSetting.AUTO,
-                        enabled = enabled,
-                        onClick = onCycleFlash,
-                    )
+                    if (flashAvailable) {
+                        QuickButton(
+                            icon = flash.icon(),
+                            label = flash.label(),
+                            contentDescription = stringResource(R.string.cd_flash, flash.label()),
+                            active = flash != FlashSetting.AUTO,
+                            enabled = enabled,
+                            onClick = onCycleFlash,
+                        )
+                    }
                     QuickButton(
                         icon = Icons.Rounded.Timer,
                         label = timer.label(),
@@ -234,8 +237,11 @@ private fun QuickButton(
     modifier: Modifier = Modifier,
     active: Boolean = false,
 ) {
+    val onLight = LocalCameraLightBackground.current
+    val ink = if (onLight) CameraInk else CameraWhite
+    val accent = if (onLight) CameraAccentOnLight else CameraAccent
     val tint by animateColorAsState(
-        targetValue = if (active) CameraAccent else CameraWhite,
+        targetValue = if (active) accent else ink,
         label = "quickTint",
     )
     val alpha = if (enabled) 1f else 0.4f
@@ -257,8 +263,10 @@ private fun QuickButton(
         )
         Text(
             text = label,
-            color = CameraWhite.copy(alpha = alpha),
-            style = MaterialTheme.typography.labelSmall.copy(shadow = QuickShadow),
+            color = ink.copy(alpha = alpha),
+            style = MaterialTheme.typography.labelSmall.copy(
+                shadow = if (onLight) null else QuickShadow,
+            ),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -322,6 +330,8 @@ internal fun GlassIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val onLight = LocalCameraLightBackground.current
+    val ink = if (onLight) CameraInk else CameraWhite
     Box(
         modifier = modifier
             .size(58.dp)
@@ -333,15 +343,15 @@ internal fun GlassIconButton(
     ) {
         Surface(
             shape = CircleShape,
-            color = CameraGlass,
-            border = BorderStroke(1.dp, CameraStroke),
+            color = if (onLight) CameraGlassOnLight else CameraGlass,
+            border = BorderStroke(1.dp, if (onLight) CameraStrokeOnLight else CameraStroke),
             modifier = Modifier.size(54.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (enabled) CameraWhite else CameraWhite.copy(alpha = 0.4f),
+                    tint = if (enabled) ink else ink.copy(alpha = 0.4f),
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -370,6 +380,7 @@ internal fun ZoomSelector(
     val dragDial by rememberUpdatedState(onDialDrag)
     val endDial by rememberUpdatedState(onDialEnd)
     val density = LocalDensity.current
+    val onLight = LocalCameraLightBackground.current
 
     Row(
         modifier = modifier
@@ -400,11 +411,19 @@ internal fun ZoomSelector(
         presets.forEach { ratio ->
             val selected = abs(zoom.current - ratio) <= maxOf(0.08f, ratio * 0.09f)
             val background by animateColorAsState(
-                targetValue = if (selected) CameraWhite else Color.Transparent,
+                targetValue = if (selected) {
+                    if (onLight) CameraInk else CameraWhite
+                } else {
+                    Color.Transparent
+                },
                 label = "zoomChipBackground",
             )
             val foreground by animateColorAsState(
-                targetValue = if (selected) Color(0xFF0B0F0D) else CameraWhite,
+                targetValue = if (selected) {
+                    if (onLight) CameraWhite else CameraInk
+                } else {
+                    if (onLight) CameraInk else CameraWhite
+                },
                 label = "zoomChipForeground",
             )
             val ratioLabel = formatZoomShort(ratio) + "×"
@@ -429,7 +448,9 @@ internal fun ZoomSelector(
                 Text(
                     text = ratioLabel,
                     color = if (enabled) foreground else foreground.copy(alpha = 0.45f),
-                    style = MaterialTheme.typography.labelLarge.copy(shadow = QuickShadow),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        shadow = if (onLight) null else QuickShadow,
+                    ),
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -446,13 +467,15 @@ internal fun ShutterButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onLight = LocalCameraLightBackground.current
+    val ink = if (onLight) CameraInk else CameraWhite
     val innerSize by animateDpAsState(
         targetValue = if (isRecording) 34.dp else 62.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "shutterInnerSize",
     )
     val innerColor by animateColorAsState(
-        targetValue = if (isRecording) RecordRed else CameraWhite,
+        targetValue = if (isRecording) RecordRed else ink,
         label = "shutterInnerColor",
     )
     val innerShape = if (isRecording) RoundedCornerShape(10.dp) else CircleShape
@@ -472,7 +495,7 @@ internal fun ShutterButton(
         Box(
             modifier = Modifier
                 .size(84.dp)
-                .border(3.5.dp, CameraWhite.copy(alpha = if (enabled) 0.96f else 0.4f), CircleShape),
+                .border(3.5.dp, ink.copy(alpha = if (enabled) 0.96f else 0.4f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -485,7 +508,7 @@ internal fun ShutterButton(
                 if (busy) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(28.dp),
-                        color = if (isRecording) CameraWhite else Color(0xFF0B0F0D),
+                        color = if (isRecording || onLight) CameraWhite else CameraInk,
                         strokeWidth = 3.dp,
                     )
                 }
@@ -503,6 +526,8 @@ internal fun GalleryThumbnail(
     modifier: Modifier = Modifier,
 ) {
     val galleryLabel = stringResource(R.string.cd_gallery)
+    val onLight = LocalCameraLightBackground.current
+    val ink = if (onLight) CameraInk else CameraWhite
     val thumbnail by produceState<ImageBitmap?>(initialValue = null, key1 = latestUri) {
         value = latestUri?.let { uri ->
             withContext(Dispatchers.IO) {
@@ -521,8 +546,11 @@ internal fun GalleryThumbnail(
     ) {
         Surface(
             shape = CircleShape,
-            color = CameraGlass,
-            border = BorderStroke(1.5.dp, CameraWhite.copy(alpha = if (enabled) 0.55f else 0.2f)),
+            color = if (onLight) CameraGlassOnLight else CameraGlass,
+            border = BorderStroke(
+                1.5.dp,
+                ink.copy(alpha = if (enabled) 0.55f else 0.2f),
+            ),
             modifier = Modifier.size(54.dp),
         ) {
             if (thumbnail != null) {
@@ -539,7 +567,7 @@ internal fun GalleryThumbnail(
                     Icon(
                         imageVector = Icons.Rounded.PhotoLibrary,
                         contentDescription = null,
-                        tint = CameraWhite.copy(alpha = if (enabled) 0.9f else 0.4f),
+                        tint = ink.copy(alpha = if (enabled) 0.9f else 0.4f),
                         modifier = Modifier.size(26.dp),
                     )
                 }
@@ -592,12 +620,6 @@ internal fun PhotoModeSelector(
                     enabled = enabled,
                     onClick = { onSelectMode(CaptureMode.NIGHT) },
                 )
-                PhotoModeText(
-                    label = stringResource(R.string.mode_quick_shot),
-                    selected = selectedMode == CaptureMode.QUICK_SHOT,
-                    enabled = enabled,
-                    onClick = { onSelectMode(CaptureMode.QUICK_SHOT) },
-                )
             }
         }
     }
@@ -610,12 +632,21 @@ private fun PhotoModeText(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val onLight = LocalCameraLightBackground.current
     val background by animateColorAsState(
-        targetValue = if (selected) CameraWhite else Color.Transparent,
+        targetValue = if (selected) {
+            if (onLight) CameraInk else CameraWhite
+        } else {
+            Color.Transparent
+        },
         label = "photoModeBackground",
     )
     val foreground by animateColorAsState(
-        targetValue = if (selected) Color(0xFF0B0F0D) else CameraWhite,
+        targetValue = if (selected) {
+            if (onLight) CameraWhite else CameraInk
+        } else {
+            if (onLight) CameraInk else CameraWhite
+        },
         label = "photoModeForeground",
     )
     // Text stays fixed on screen: it does not take the control rotation.
@@ -636,7 +667,7 @@ private fun PhotoModeText(
             text = label,
             color = if (enabled) foreground else foreground.copy(alpha = 0.45f),
             style = MaterialTheme.typography.labelLarge.copy(
-                shadow = if (selected) null else QuickShadow,
+                shadow = if (selected || onLight) null else QuickShadow,
             ),
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
         )
@@ -650,10 +681,11 @@ internal fun CaptureTypeToggle(
     onSelectType: (video: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onLight = LocalCameraLightBackground.current
     Surface(
         shape = CircleShape,
-        color = CameraGlass,
-        border = BorderStroke(1.dp, CameraStroke),
+        color = if (onLight) CameraGlassOnLight else CameraGlass,
+        border = BorderStroke(1.dp, if (onLight) CameraStrokeOnLight else CameraStroke),
         modifier = modifier,
     ) {
         Row(
@@ -686,12 +718,21 @@ private fun TypeToggleItem(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val onLight = LocalCameraLightBackground.current
     val background by animateColorAsState(
-        targetValue = if (selected) CameraWhite else Color.Transparent,
+        targetValue = if (selected) {
+            if (onLight) CameraInk else CameraWhite
+        } else {
+            Color.Transparent
+        },
         label = "captureTypeBackground",
     )
     val foreground by animateColorAsState(
-        targetValue = if (selected) Color(0xFF0B0F0D) else CameraWhite,
+        targetValue = if (selected) {
+            if (onLight) CameraWhite else CameraInk
+        } else {
+            if (onLight) CameraInk else CameraWhite
+        },
         label = "captureTypeForeground",
     )
     Box(
@@ -761,9 +802,11 @@ internal fun CountdownOverlay(
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.timer_accessibility, seconds)
+    val onLight = LocalCameraLightBackground.current
+    val ink = if (onLight) CameraInk else CameraWhite
     Box(
         modifier = modifier
-            .background(Color.Black.copy(alpha = 0.5f))
+            .background(if (onLight) Color.White.copy(alpha = 0.88f) else Color.Black.copy(alpha = 0.5f))
             .semantics {
                 contentDescription = description
                 liveRegion = LiveRegionMode.Assertive
@@ -773,13 +816,13 @@ internal fun CountdownOverlay(
         Box(
             modifier = Modifier
                 .size(210.dp)
-                .background(CameraGlassStrong, CircleShape)
-                .border(1.dp, CameraStroke, CircleShape),
+                .background(if (onLight) CameraGlassOnLight else CameraGlassStrong, CircleShape)
+                .border(1.dp, if (onLight) CameraStrokeOnLight else CameraStroke, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = seconds.toString(),
-                color = CameraWhite,
+                color = ink,
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 112.sp, lineHeight = 112.sp),
                 textAlign = TextAlign.Center,
             )

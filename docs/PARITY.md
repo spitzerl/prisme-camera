@@ -2,7 +2,7 @@
 
 Ce registre décrit ce que Prisme prend en charge, prévoit ou exclut par rapport à Pixel Camera sur Google Pixel 9. Il sert de référence pour l'interface, la documentation et les décisions de périmètre.
 
-- **Prisme** : version 0.2.0 (`dev.spitzerl.prisme`), en développement.
+- **Prisme** : version 0.3.0 (`dev.spitzerl.prisme`), en développement.
 - **Appareil de référence** : Google Pixel 9, unique appareil Tier 1 visé par la v1. Les autres Pixel sont prévus plus tard et ne sont pas couverts par ce registre.
 - **Comparaison** : Pixel Camera tel qu'il fonctionne généralement sur Pixel 9. Le comportement exact varie selon la version de Pixel Camera, la version d'Android/GrapheneOS et les réglages ; les descriptions ci-dessous sont indicatives et non contractuelles.
 
@@ -45,7 +45,7 @@ Ce registre décrit ce que Prisme prend en charge, prévoit ou exclut par rappor
 | Mode Portrait | Flou d'arrière-plan et traitements associés. | Planifié | Roadmap non garantie. |
 | Panorama | Guidage de balayage et assemblage. | Planifié | Roadmap non garantie. |
 | Photo animée (Motion Photo) | Enregistre un court instant autour de la photo, exploité notamment par Google Photos. | Non prévu | Format et lecture liés à l'écosystème Google. |
-| Mise au point proche (macro) | Mise au point rapprochée permise par l'ultra grand-angle à mise au point macro, avec bascule automatique généralement. | Dépend de l'OS | Aucune bascule macro dédiée. Le comportement dépend du capteur et de la mise au point exposée par CameraX/Camera2 ; à vérifier sur Pixel 9. |
+| Mise au point proche (macro) | Mise au point rapprochée permise par l'ultra grand-angle à mise au point macro, avec bascule automatique généralement. | Dépend de l'OS | Pas de mode Macro dédié : CameraX utilise l'objectif logique arrière et le HAL choisit l'ultra grand-angle à mise au point proche quand l'appareil le propose (Pixels notamment). Sur un appareil sans capteur macro, la bascule n'a simplement pas lieu. |
 | Flash | Flash automatique, activé ou désactivé. | Implémenté en v0.2 | Commande du flash pour la photo, dans l'en-tête du viseur. |
 | Minuteur | Retardateur avant déclenchement. | Implémenté en v0.2 | 3 s ou 10 s, dans l'en-tête du viseur. |
 | Grille | Grille de composition affichable dans le viseur. | Implémenté en v0.2 | Repères des tiers dans le cadre de l'image. |
@@ -116,7 +116,7 @@ Les fonctions suivantes sont **non prévues**. Elles reposent sur des services, 
 
 | Élément | Référence |
 |---|---|
-| Prisme | 0.2.0, `versionCode` 2, `dev.spitzerl.prisme` |
+| Prisme | 0.3.0, `versionCode` 3, `dev.spitzerl.prisme` |
 | Appareil | Google Pixel 9 |
 | OS | À valider : GrapheneOS sur Pixel 9 — build à renseigner |
 | Pixel Camera | version installée sur l'appareil de référence — à renseigner |
