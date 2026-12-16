@@ -3,7 +3,11 @@ package dev.spitzerl.prisme.privacy
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
+import android.graphics.Paint
 import androidx.exifinterface.media.ExifInterface
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.MetadataMode
@@ -30,11 +34,14 @@ class PhotoProcessor(private val context: Context) {
         settings: AppSettings,
         ratio: PhotoRatio,
         location: GeoPoint?,
+        night: Boolean = false,
     ): ByteArray {
         val strict = settings.metadataMode == MetadataMode.STRICT
         val squareCrop = ratio == PhotoRatio.SQUARE
+        val hdr = settings.hdrEnabled
+        val needsTonePass = hdr || night
 
-        if (!strict && !squareCrop) {
+        if (!strict && !squareCrop && !needsTonePass) {
             return if (settings.effectiveLocationEnabled && location != null) {
                 attachLocation(capture.jpeg, location)
             } else {
@@ -45,7 +52,9 @@ class PhotoProcessor(private val context: Context) {
         val bitmap = decodeJpeg(capture.jpeg)
             ?: error("Impossible de décoder la photo capturée")
         val oriented = rotate(bitmap, capture.rotationDegrees)
-        val framed = if (squareCrop) centerCropSquare(oriented) else oriented
+        var framed = if (squareCrop) centerCropSquare(oriented) else oriented
+        if (hdr) framed = applyHdrTone(framed)
+        if (night) framed = applyNightTone(framed)
         val encoded = encodeJpeg(framed)
         return if (settings.effectiveLocationEnabled && location != null) {
             attachLocation(encoded, location)
@@ -80,6 +89,45 @@ class PhotoProcessor(private val context: Context) {
         return cropped
     }
 
+    /**
+     * Single-shot HDR look: lifts shadows slightly, adds a touch of contrast and
+     * vibrance. It is a colour/tone pass on the captured frame, not multi-exposure.
+     */
+    private fun applyHdrTone(source: Bitmap): Bitmap {
+        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val matrix = ColorMatrix().apply { setSaturation(HDR_SATURATION) }
+        val tone = ColorMatrix(
+            floatArrayOf(
+                HDR_CONTRAST, 0f, 0f, 0f, HDR_LIFT,
+                0f, HDR_CONTRAST, 0f, 0f, HDR_LIFT,
+                0f, 0f, HDR_CONTRAST, 0f, HDR_LIFT,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+        matrix.postConcat(tone)
+        val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) }
+        Canvas(output).drawBitmap(source, 0f, 0f, paint)
+        if (output !== source) source.recycle()
+        return output
+    }
+
+    /** Night mode brightens the frame with a gentle lift in shadows. */
+    private fun applyNightTone(source: Bitmap): Bitmap {
+        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val matrix = ColorMatrix(
+            floatArrayOf(
+                1.08f, 0f, 0f, 0f, NIGHT_LIFT,
+                0f, 1.08f, 0f, 0f, NIGHT_LIFT,
+                0f, 0f, 1.1f, 0f, NIGHT_BLUE_LIFT,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+        val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) }
+        Canvas(output).drawBitmap(source, 0f, 0f, paint)
+        if (output !== source) source.recycle()
+        return output
+    }
+
     private fun encodeJpeg(bitmap: Bitmap): ByteArray =
         ByteArrayOutputStream().use { stream ->
             check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)) {
@@ -103,5 +151,10 @@ class PhotoProcessor(private val context: Context) {
 
     companion object {
         const val JPEG_QUALITY = 95
+        private const val HDR_SATURATION = 1.18f
+        private const val HDR_CONTRAST = 1.04f
+        private const val HDR_LIFT = 4f
+        private const val NIGHT_LIFT = 8f
+        private const val NIGHT_BLUE_LIFT = 6f
     }
 }

@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name_camera">Camera</string>
+    <string name="app_name_prism_camera">Prism Camera</string>
+    <string name="app_icon_camera">Camera</string>
+    <string name="app_icon_prism">Prism</string>
+</resources>

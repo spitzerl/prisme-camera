@@ -14,9 +14,9 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 interface PhotoStore {
-    suspend fun saveJpeg(jpeg: ByteArray): Uri
-    suspend fun latestPhoto(): Uri?
-    suspend fun recentPhotos(limit: Int = 60): List<Uri>
+    suspend fun saveJpeg(jpeg: ByteArray, folderUri: String? = null): Uri
+    suspend fun latestPhoto(folderUri: String? = null): Uri?
+    suspend fun recentPhotos(limit: Int = 60, folderUri: String? = null): List<Uri>
     suspend fun loadBitmap(uri: Uri, maxDimension: Int? = null): Bitmap?
 }
 
@@ -24,9 +24,18 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
     private val appContext = context.applicationContext
     private val resolver = appContext.contentResolver
 
-    override suspend fun saveJpeg(jpeg: ByteArray): Uri = withContext(Dispatchers.IO) {
+    override suspend fun saveJpeg(jpeg: ByteArray, folderUri: String?): Uri = withContext(Dispatchers.IO) {
         val now = LocalDateTime.now()
         val name = "PRISME_${now.format(FILE_STAMP)}.jpg"
+        if (folderUri != null) {
+            return@withContext DocumentTreeStorage.saveBytes(
+                context = appContext,
+                treeUriString = folderUri,
+                mimeType = "image/jpeg",
+                displayName = name,
+                bytes = jpeg,
+            )
+        }
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
@@ -49,10 +58,15 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
         }
     }
 
-    override suspend fun latestPhoto(): Uri? = recentPhotos(limit = 1).firstOrNull()
+    override suspend fun latestPhoto(folderUri: String?): Uri? = recentPhotos(limit = 1, folderUri = folderUri).firstOrNull()
 
-    override suspend fun recentPhotos(limit: Int): List<Uri> = withContext(Dispatchers.IO) {
+    override suspend fun recentPhotos(limit: Int, folderUri: String?): List<Uri> = withContext(Dispatchers.IO) {
         if (limit <= 0) return@withContext emptyList()
+        if (folderUri != null) {
+            return@withContext runCatching {
+                DocumentTreeStorage.listImages(appContext, folderUri, limit)
+            }.getOrDefault(emptyList())
+        }
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val projection = arrayOf(MediaStore.Images.Media._ID)
         val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?"

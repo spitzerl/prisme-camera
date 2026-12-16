@@ -187,6 +187,7 @@ private fun CameraContent(
     }
 
     var mode by rememberSaveable { mutableStateOf(CaptureMode.PHOTO) }
+    var lastPhotoMode by rememberSaveable { mutableStateOf(CaptureMode.PHOTO) }
     var facing by rememberSaveable { mutableStateOf(LensFacing.BACK) }
     var lastPhotoUri by remember { mutableStateOf<Uri?>(null) }
     var showGallery by remember { mutableStateOf(false) }
@@ -199,7 +200,6 @@ private fun CameraContent(
     var bindSucceededOnce by remember { mutableStateOf(false) }
     var dialFraction by remember { mutableStateOf<Float?>(null) }
     var dialOpen by rememberSaveable { mutableStateOf(false) }
-    var showQuickSettings by rememberSaveable { mutableStateOf(false) }
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -240,8 +240,8 @@ private fun CameraContent(
         onDispose { sound.release() }
     }
 
-    LaunchedEffect(Unit) {
-        lastPhotoUri = container.photoStore.latestPhoto()
+    LaunchedEffect(settings.photoFolderUri) {
+        lastPhotoUri = container.photoStore.latestPhoto(settings.photoFolderUri)
     }
 
     LaunchedEffect(mode) {
@@ -250,16 +250,22 @@ private fun CameraContent(
         }
     }
 
-    val effectiveRatio = if (mode == CaptureMode.PHOTO) settings.photoRatio else PhotoRatio.SIXTEEN_NINE
+    LaunchedEffect(mode) {
+        binder.setNightBoost(mode == CaptureMode.NIGHT)
+        binder.setQuickShot(mode == CaptureMode.QUICK_SHOT)
+    }
+
+    val effectiveRatio = if (mode == CaptureMode.VIDEO) PhotoRatio.SIXTEEN_NINE else settings.photoRatio
     val captureAspect = settings.photoRatio.toCameraXAspectRatio()
     val bindQuality = settings.videoQuality
 
-    LaunchedEffect(facing, captureAspect, bindQuality, bindNonce) {
+    LaunchedEffect(facing, captureAspect, bindQuality, settings.imageStabilization, bindNonce) {
         try {
             binder.bind(
                 facing = facing,
                 quality = bindQuality,
                 aspectRatio = captureAspect,
+                stabilization = settings.imageStabilization,
             )
             bindError = null
             bindSucceededOnce = true
@@ -301,37 +307,58 @@ private fun CameraContent(
         if (isCapturing) return
         isCapturing = true
         val capturedSettings = settings
+        val capturedMode = mode
         scope.launch {
-            try {
-                val payload = binder.takePhoto(capturedSettings.flash)
-                if (capturedSettings.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val location = if (capturedSettings.effectiveLocationEnabled) {
-                    container.locationSource.current()
-                } else {
-                    null
-                }
-                val jpeg = withContext(Dispatchers.Default) {
-                    container.photoProcessor.processCapture(
+            val payload = try {
+                binder.takePhoto(capturedSettings.flash)
+            } catch (error: Exception) {
+                isCapturing = false
+                showMessage(resources.getString(R.string.capture_error, error.message ?: "erreur inconnue"))
+                return@launch
+            }
+            // The shutter is free again as soon as the sensor returned the frame.
+            isCapturing = false
+            if (capturedSettings.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+
+            container.processingScope.launch {
+                try {
+                    if (capturedMode == CaptureMode.QUICK_SHOT) {
+                        val uri = container.photoStore.saveJpeg(payload.jpeg, capturedSettings.photoFolderUri)
+                        withContext(Dispatchers.Main) {
+                            lastPhotoUri = uri
+                            showMessage(resources.getString(R.string.capture_saved))
+                        }
+                        return@launch
+                    }
+                    val location = if (capturedSettings.effectiveLocationEnabled) {
+                        container.locationSource.current()
+                    } else {
+                        null
+                    }
+                    val jpeg = container.photoProcessor.processCapture(
                         capture = payload,
                         settings = capturedSettings,
                         ratio = capturedSettings.photoRatio,
                         location = location,
+                        night = capturedMode == CaptureMode.NIGHT,
                     )
+                    val uri = container.photoStore.saveJpeg(jpeg, capturedSettings.photoFolderUri)
+                    withContext(Dispatchers.Main) {
+                        lastPhotoUri = uri
+                        showMessage(resources.getString(R.string.capture_saved))
+                    }
+                } catch (error: Exception) {
+                    withContext(Dispatchers.Main) {
+                        showMessage(resources.getString(R.string.capture_error, error.message ?: "erreur inconnue"))
+                    }
                 }
-                val uri = container.photoStore.saveJpeg(jpeg)
-                lastPhotoUri = uri
-                showMessage(resources.getString(R.string.capture_saved))
-            } catch (error: Exception) {
-                showMessage(resources.getString(R.string.capture_error, error.message ?: "erreur inconnue"))
-            } finally {
-                isCapturing = false
             }
         }
     }
 
     fun onShutter() {
-        if (mode == CaptureMode.PHOTO) {
+        if (mode != CaptureMode.VIDEO) {
             if (busy) return
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             val seconds = settings.timer.seconds
@@ -365,6 +392,7 @@ private fun CameraContent(
             if (settings.shutterSound) sound.play(MediaActionSound.START_VIDEO_RECORDING)
             binder.startRecording(
                 withAudio = settings.recordAudio && hasMicPermission,
+                folderUri = settings.videoFolderUri,
                 onSaved = {
                     if (settings.shutterSound) sound.play(MediaActionSound.STOP_VIDEO_RECORDING)
                     showMessage(resources.getString(R.string.video_saved))
@@ -593,11 +621,13 @@ private fun CameraContent(
                     recording = recording,
                     enabled = controlsEnabled,
                     privacy = settings.photoPrivacy,
-                    onOpenQuickSettings = { showQuickSettings = true },
+                    hdrEnabled = settings.hdrEnabled,
+                    onOpenQuickSettings = onOpenSettings,
                     onCycleRatio = cycleRatio,
                     onCycleFlash = cycleFlash,
                     onCycleTimer = cycleTimer,
                     onCyclePrivacy = cyclePrivacy,
+                    onToggleHdr = { onUpdateSettings { it.copy(hdrEnabled = !it.hdrEnabled) } },
                     onToggleAudio = toggleAudio,
                     onCycleVideoQuality = cycleVideoQuality,
                 )
@@ -616,23 +646,6 @@ private fun CameraContent(
                     zoom = zoom,
                     fraction = dialFraction ?: ZoomMath.toFraction(zoom.current, zoom.min, zoom.max),
                     vertical = true,
-                )
-            }
-
-            if (showQuickSettings) {
-                QuickSettingsPanel(
-                    settings = settings,
-                    onCycleRatio = cycleRatio,
-                    onCycleFlash = cycleFlash,
-                    onCycleTimer = cycleTimer,
-                    onCyclePrivacy = cyclePrivacy,
-                    onToggleGrid = { onUpdateSettings { it.copy(gridEnabled = !it.gridEnabled) } },
-                    onToggleShutterSound = { onUpdateSettings { it.copy(shutterSound = !it.shutterSound) } },
-                    onOpenFullSettings = {
-                        showQuickSettings = false
-                        onOpenSettings()
-                    },
-                    onDismiss = { showQuickSettings = false },
                 )
             }
 
@@ -735,7 +748,7 @@ private fun CameraContent(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                ModeSelector(
+                PhotoModeSelector(
                     selectedMode = mode,
                     enabled = controlsEnabled,
                     onSelectMode = { selected ->
@@ -743,6 +756,23 @@ private fun CameraContent(
                             dialFraction = null
                             dialOpen = false
                             mode = selected
+                            lastPhotoMode = selected
+                        }
+                    },
+                )
+                CaptureTypeToggle(
+                    isVideo = mode == CaptureMode.VIDEO,
+                    enabled = controlsEnabled,
+                    onSelectType = { video ->
+                        if (video && mode != CaptureMode.VIDEO) {
+                            dialFraction = null
+                            dialOpen = false
+                            lastPhotoMode = mode
+                            mode = CaptureMode.VIDEO
+                        } else if (!video && mode == CaptureMode.VIDEO) {
+                            dialFraction = null
+                            dialOpen = false
+                            mode = lastPhotoMode
                         }
                     },
                 )
@@ -771,39 +801,13 @@ private fun CameraContent(
                 )
             }
 
-            if (isCapturing && countdown == null && mode == CaptureMode.PHOTO) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color(0xFF16211C).copy(alpha = 0.86f),
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = 70.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(14.dp),
-                            strokeWidth = 2.dp,
-                            color = CameraAccent,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.camera_processing),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
-            }
         }
 
     }
     if (showGallery) {
         GallerySheet(
             photoStore = container.photoStore,
+            photoFolderUri = settings.photoFolderUri,
             onDismiss = { showGallery = false },
         )
     }

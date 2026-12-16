@@ -32,6 +32,12 @@ enum class MetadataMode {
 
 enum class VideoQuality { FHD, UHD }
 
+/** Launcher name shown on the home screen. */
+enum class AppNameOption { PRISM_CAMERA, CAMERA }
+
+/** Launcher icon shown on the home screen. */
+enum class AppIconOption { PRISM, CAMERA }
+
 /** Range offered by the zoom wheel sensitivity slider; 1 is the default feel. */
 val ZOOM_SENSITIVITY_RANGE = 0.5f..2f
 
@@ -75,6 +81,12 @@ data class AppSettings(
     val saveLocation: Boolean = false,
     val zoomAdaptiveScroll: Boolean = true,
     val zoomSensitivity: Float = 1f,
+    val appName: AppNameOption = AppNameOption.PRISM_CAMERA,
+    val appIcon: AppIconOption = AppIconOption.PRISM,
+    val photoFolderUri: String? = null,
+    val videoFolderUri: String? = null,
+    val hdrEnabled: Boolean = false,
+    val imageStabilization: Boolean = true,
 ) {
     /** Location can only be attached in Expert mode; Strict always wins. */
     val effectiveLocationEnabled: Boolean

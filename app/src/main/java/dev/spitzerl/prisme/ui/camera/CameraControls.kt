@@ -4,6 +4,9 @@ package dev.spitzerl.prisme.ui.camera
 
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -36,6 +39,7 @@ import androidx.compose.material.icons.rounded.Cameraswitch
 import androidx.compose.material.icons.rounded.FlashAuto
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -110,6 +114,7 @@ internal fun CameraTopBar(
     timer: TimerSetting,
     ratio: PhotoRatio,
     privacy: PhotoPrivacy,
+    hdrEnabled: Boolean,
     videoQuality: VideoQuality,
     audioEnabled: Boolean,
     recording: RecordingState,
@@ -119,6 +124,7 @@ internal fun CameraTopBar(
     onCycleFlash: () -> Unit,
     onCycleTimer: () -> Unit,
     onCyclePrivacy: () -> Unit,
+    onToggleHdr: () -> Unit,
     onToggleAudio: () -> Unit,
     onCycleVideoQuality: () -> Unit,
     modifier: Modifier = Modifier,
@@ -131,7 +137,7 @@ internal fun CameraTopBar(
         QuickButton(
             icon = Icons.Rounded.Tune,
             label = stringResource(R.string.quick_settings_label),
-            contentDescription = stringResource(R.string.cd_quick_settings),
+            contentDescription = stringResource(R.string.cd_settings),
             enabled = enabled,
             onClick = onOpenQuickSettings,
             modifier = Modifier.align(Alignment.CenterStart),
@@ -147,7 +153,7 @@ internal fun CameraTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when (mode) {
-                CaptureMode.PHOTO -> {
+                CaptureMode.PHOTO, CaptureMode.NIGHT, CaptureMode.QUICK_SHOT -> {
                     val ratioLabel = stringResource(ratio.labelRes())
                     QuickButton(
                         icon = Icons.Rounded.AspectRatio,
@@ -171,6 +177,17 @@ internal fun CameraTopBar(
                         active = timer != TimerSetting.OFF,
                         enabled = enabled,
                         onClick = onCycleTimer,
+                    )
+                    QuickButton(
+                        icon = Icons.Rounded.HdrOn,
+                        label = stringResource(R.string.setting_hdr_title),
+                        contentDescription = stringResource(
+                            R.string.cd_hdr,
+                            stringResource(if (hdrEnabled) R.string.state_on else R.string.state_off),
+                        ),
+                        active = hdrEnabled,
+                        enabled = enabled,
+                        onClick = onToggleHdr,
                     )
                     QuickButton(
                         icon = privacy.icon(),
@@ -307,7 +324,7 @@ internal fun GlassIconButton(
 ) {
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(58.dp)
             .controlRotation()
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -318,14 +335,14 @@ internal fun GlassIconButton(
             shape = CircleShape,
             color = CameraGlass,
             border = BorderStroke(1.dp, CameraStroke),
-            modifier = Modifier.size(42.dp),
+            modifier = Modifier.size(54.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (enabled) CameraWhite else CameraWhite.copy(alpha = 0.4f),
-                    modifier = Modifier.size(21.dp),
+                    modifier = Modifier.size(26.dp),
                 )
             }
         }
@@ -495,7 +512,7 @@ internal fun GalleryThumbnail(
     }
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(58.dp)
             .controlRotation()
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -506,7 +523,7 @@ internal fun GalleryThumbnail(
             shape = CircleShape,
             color = CameraGlass,
             border = BorderStroke(1.5.dp, CameraWhite.copy(alpha = if (enabled) 0.55f else 0.2f)),
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(54.dp),
         ) {
             if (thumbnail != null) {
                 Image(
@@ -514,7 +531,7 @@ internal fun GalleryThumbnail(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(54.dp)
                         .clip(CircleShape),
                 )
             } else {
@@ -523,7 +540,7 @@ internal fun GalleryThumbnail(
                         imageVector = Icons.Rounded.PhotoLibrary,
                         contentDescription = null,
                         tint = CameraWhite.copy(alpha = if (enabled) 0.9f else 0.4f),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(26.dp),
                     )
                 }
             }
@@ -547,36 +564,122 @@ internal fun SwitchCameraButton(
 }
 
 @Composable
-internal fun ModeSelector(
+internal fun PhotoModeSelector(
     selectedMode: CaptureMode,
     enabled: Boolean,
     onSelectMode: (CaptureMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(modifier = modifier.height(44.dp), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = selectedMode != CaptureMode.VIDEO,
+            enter = fadeIn(tween(140)),
+            exit = fadeOut(tween(120)),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PhotoModeText(
+                    label = stringResource(R.string.mode_photo),
+                    selected = selectedMode == CaptureMode.PHOTO,
+                    enabled = enabled,
+                    onClick = { onSelectMode(CaptureMode.PHOTO) },
+                )
+                PhotoModeText(
+                    label = stringResource(R.string.mode_night),
+                    selected = selectedMode == CaptureMode.NIGHT,
+                    enabled = enabled,
+                    onClick = { onSelectMode(CaptureMode.NIGHT) },
+                )
+                PhotoModeText(
+                    label = stringResource(R.string.mode_quick_shot),
+                    selected = selectedMode == CaptureMode.QUICK_SHOT,
+                    enabled = enabled,
+                    onClick = { onSelectMode(CaptureMode.QUICK_SHOT) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoModeText(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val background by animateColorAsState(
+        targetValue = if (selected) CameraWhite else Color.Transparent,
+        label = "photoModeBackground",
+    )
+    val foreground by animateColorAsState(
+        targetValue = if (selected) Color(0xFF0B0F0D) else CameraWhite,
+        label = "photoModeForeground",
+    )
+    // Text stays fixed on screen: it does not take the control rotation.
+    Box(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .background(background)
+            .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        ModeItem(
-            icon = Icons.Rounded.PhotoCamera,
-            label = stringResource(R.string.mode_photo),
-            selected = selectedMode == CaptureMode.PHOTO,
-            enabled = enabled,
-            onClick = { onSelectMode(CaptureMode.PHOTO) },
-        )
-        ModeItem(
-            icon = Icons.Rounded.Videocam,
-            label = stringResource(R.string.mode_video),
-            selected = selectedMode == CaptureMode.VIDEO,
-            enabled = enabled,
-            onClick = { onSelectMode(CaptureMode.VIDEO) },
+        Text(
+            text = label,
+            color = if (enabled) foreground else foreground.copy(alpha = 0.45f),
+            style = MaterialTheme.typography.labelLarge.copy(
+                shadow = if (selected) null else QuickShadow,
+            ),
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
         )
     }
 }
 
 @Composable
-private fun ModeItem(
+internal fun CaptureTypeToggle(
+    isVideo: Boolean,
+    enabled: Boolean,
+    onSelectType: (video: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = CircleShape,
+        color = CameraGlass,
+        border = BorderStroke(1.dp, CameraStroke),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TypeToggleItem(
+                icon = Icons.Rounded.PhotoCamera,
+                label = stringResource(R.string.mode_photo),
+                selected = !isVideo,
+                enabled = enabled,
+                onClick = { onSelectType(false) },
+            )
+            TypeToggleItem(
+                icon = Icons.Rounded.Videocam,
+                label = stringResource(R.string.mode_video),
+                selected = isVideo,
+                enabled = enabled,
+                onClick = { onSelectType(true) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TypeToggleItem(
     icon: ImageVector,
     label: String,
     selected: Boolean,
@@ -584,20 +687,19 @@ private fun ModeItem(
     onClick: () -> Unit,
 ) {
     val background by animateColorAsState(
-        targetValue = if (selected) CameraWhite else CameraGlass,
-        label = "modeBackground",
+        targetValue = if (selected) CameraWhite else Color.Transparent,
+        label = "captureTypeBackground",
     )
     val foreground by animateColorAsState(
         targetValue = if (selected) Color(0xFF0B0F0D) else CameraWhite,
-        label = "modeForeground",
+        label = "captureTypeForeground",
     )
     Box(
         modifier = Modifier
             .controlRotation()
-            .size(52.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .background(background)
-            .border(BorderStroke(1.dp, CameraStroke), CircleShape)
             .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -609,7 +711,7 @@ private fun ModeItem(
             imageVector = icon,
             contentDescription = null,
             tint = if (enabled) foreground else foreground.copy(alpha = 0.45f),
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

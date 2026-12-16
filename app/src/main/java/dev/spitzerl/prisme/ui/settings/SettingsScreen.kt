@@ -3,10 +3,20 @@
 package dev.spitzerl.prisme.ui.settings
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,9 +42,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
@@ -86,6 +101,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import dev.spitzerl.prisme.BuildConfig
 import dev.spitzerl.prisme.R
+import dev.spitzerl.prisme.data.DocumentTreeStorage
+import dev.spitzerl.prisme.settings.AppIconOption
+import dev.spitzerl.prisme.settings.AppNameOption
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.ZOOM_SENSITIVITY_RANGE
 import dev.spitzerl.prisme.settings.FlashSetting
@@ -150,6 +168,42 @@ fun SettingsScreen(
                 ),
             )
         }
+    }
+
+    fun persistFolder(uri: Uri): Boolean = runCatching {
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+    }.isSuccess
+
+    val photoFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        if (persistFolder(uri)) {
+            onUpdateSettings { it.copy(photoFolderUri = uri.toString()) }
+            showMessage(resources.getString(R.string.folder_photo_chosen))
+        } else {
+            showMessage(resources.getString(R.string.folder_picker_error))
+        }
+    }
+    val videoFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        if (persistFolder(uri)) {
+            onUpdateSettings { it.copy(videoFolderUri = uri.toString()) }
+            showMessage(resources.getString(R.string.folder_video_chosen))
+        } else {
+            showMessage(resources.getString(R.string.folder_picker_error))
+        }
+    }
+    val photoFolderName = remember(settings.photoFolderUri) {
+        settings.photoFolderUri?.let { DocumentTreeStorage.folderName(context, Uri.parse(it)) }
+    }
+    val videoFolderName = remember(settings.videoFolderUri) {
+        settings.videoFolderUri?.let { DocumentTreeStorage.folderName(context, Uri.parse(it)) }
     }
 
     Scaffold(
@@ -219,6 +273,22 @@ fun SettingsScreen(
                             ),
                             selected = settings.flash,
                             onSelect = { value -> onUpdateSettings { it.copy(flash = value) } },
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.HdrOn,
+                            title = stringResource(R.string.setting_hdr_title),
+                            description = stringResource(R.string.setting_hdr_desc),
+                            checked = settings.hdrEnabled,
+                            onCheckedChange = { value -> onUpdateSettings { it.copy(hdrEnabled = value) } },
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.CenterFocusStrong,
+                            title = stringResource(R.string.setting_stabilization_title),
+                            description = stringResource(R.string.setting_stabilization_desc),
+                            checked = settings.imageStabilization,
+                            onCheckedChange = { value -> onUpdateSettings { it.copy(imageStabilization = value) } },
                         )
                         SettingsDivider()
                         SettingsSwitchRow(
@@ -298,18 +368,20 @@ fun SettingsScreen(
                                 }
                             },
                         )
-                        Text(
-                            text = stringResource(
-                                if (settings.metadataMode == MetadataMode.STRICT) {
-                                    R.string.metadata_strict_explainer
-                                } else {
-                                    R.string.metadata_expert_explainer
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 50.dp, end = 4.dp, bottom = 12.dp),
-                        )
+                        AnimatedContent(
+                            targetState = settings.metadataMode == MetadataMode.STRICT,
+                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                            label = "metadataExplainer",
+                        ) { strict ->
+                            Text(
+                                text = stringResource(
+                                    if (strict) R.string.metadata_strict_explainer else R.string.metadata_expert_explainer,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 50.dp, end = 4.dp, bottom = 12.dp),
+                            )
+                        }
                         SettingsDivider()
                         val expert = settings.metadataMode == MetadataMode.EXPERT
                         SettingsSwitchRow(
@@ -337,6 +409,81 @@ fun SettingsScreen(
                             title = stringResource(R.string.setting_no_network_title),
                             description = stringResource(R.string.setting_no_network_desc),
                         )
+                    }
+                }
+
+                item {
+                    PrismeSectionCard(title = stringResource(R.string.section_app)) {
+                        SettingsChoiceRow(
+                            icon = Icons.Rounded.Badge,
+                            title = stringResource(R.string.setting_app_name_title),
+                            description = stringResource(R.string.setting_app_name_desc),
+                            options = listOf(
+                                AppNameOption.PRISM_CAMERA to stringResource(R.string.app_name_prism_camera),
+                                AppNameOption.CAMERA to stringResource(R.string.app_name_camera),
+                            ),
+                            selected = settings.appName,
+                            onSelect = { value -> onUpdateSettings { it.copy(appName = value) } },
+                        )
+                        SettingsDivider()
+                        SettingsChoiceRow(
+                            icon = Icons.Rounded.Home,
+                            title = stringResource(R.string.setting_app_icon_title),
+                            description = stringResource(R.string.setting_app_icon_desc),
+                            options = listOf(
+                                AppIconOption.PRISM to stringResource(R.string.app_icon_prism),
+                                AppIconOption.CAMERA to stringResource(R.string.app_icon_camera),
+                            ),
+                            selected = settings.appIcon,
+                            onSelect = { value -> onUpdateSettings { it.copy(appIcon = value) } },
+                        )
+                    }
+                }
+
+                item {
+                    PrismeSectionCard(title = stringResource(R.string.section_storage)) {
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Folder,
+                            title = stringResource(R.string.setting_photo_folder_title),
+                            description = if (photoFolderName != null) {
+                                stringResource(R.string.setting_folder_custom, photoFolderName)
+                            } else {
+                                stringResource(R.string.setting_photo_folder_default)
+                            },
+                            onClick = { photoFolderLauncher.launch(null) },
+                            trailingChevron = true,
+                        )
+                        SettingsDivider()
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Folder,
+                            title = stringResource(R.string.setting_video_folder_title),
+                            description = if (videoFolderName != null) {
+                                stringResource(R.string.setting_folder_custom, videoFolderName)
+                            } else {
+                                stringResource(R.string.setting_video_folder_default)
+                            },
+                            onClick = { videoFolderLauncher.launch(null) },
+                            trailingChevron = true,
+                        )
+                        if (settings.photoFolderUri != null || settings.videoFolderUri != null) {
+                            SettingsDivider()
+                            SettingsActionRow(
+                                icon = Icons.Rounded.RestartAlt,
+                                title = stringResource(R.string.setting_folders_reset_title),
+                                description = stringResource(R.string.setting_folders_reset_desc),
+                                onClick = {
+                                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                    listOfNotNull(settings.photoFolderUri, settings.videoFolderUri).forEach { value ->
+                                        runCatching {
+                                            context.contentResolver.releasePersistableUriPermission(Uri.parse(value), flags)
+                                        }
+                                    }
+                                    onUpdateSettings { it.copy(photoFolderUri = null, videoFolderUri = null) }
+                                    showMessage(resources.getString(R.string.folders_reset_done))
+                                },
+                                trailingChevron = false,
+                            )
+                        }
                     }
                 }
 
@@ -655,9 +802,19 @@ private fun ChoicePill(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val background by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "pillBackground",
+    )
+    val foreground by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(180),
+        label = "pillForeground",
+    )
     Surface(
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = background,
     ) {
         Box(
             modifier = Modifier
@@ -670,7 +827,7 @@ private fun ChoicePill(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                color = foreground,
             )
         }
     }

@@ -1,32 +1,45 @@
 package dev.spitzerl.prisme.ui
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.spitzerl.prisme.core.AppContainer
 import dev.spitzerl.prisme.settings.AppSettings
+import dev.spitzerl.prisme.settings.LauncherIdentity
 import dev.spitzerl.prisme.settings.ThemeMode
 import dev.spitzerl.prisme.ui.camera.CameraScreen
 import dev.spitzerl.prisme.ui.settings.ParityScreen
 import dev.spitzerl.prisme.ui.settings.SettingsScreen
 import dev.spitzerl.prisme.ui.theme.PrismeTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class AppScreen { CAMERA, SETTINGS, PARITY }
 
 @Composable
 fun PrismeApp(container: AppContainer) {
+    val initialSettings = androidx.compose.runtime.remember { container.settingsRepository.peek() }
     val settings by container.settingsRepository.settings.collectAsStateWithLifecycle(
-        initialValue = AppSettings(),
+        initialValue = initialSettings,
     )
     var screen by rememberSaveable { mutableStateOf(AppScreen.CAMERA) }
     val scope = rememberCoroutineScope()
@@ -36,6 +49,12 @@ fun PrismeApp(container: AppContainer) {
     }
     val resetSettings: () -> Unit = {
         scope.launch { container.settingsRepository.reset() }
+    }
+    val context = LocalContext.current
+    LaunchedEffect(settings.appName, settings.appIcon) {
+        withContext(Dispatchers.IO) {
+            LauncherIdentity.apply(context, settings.appName, settings.appIcon)
+        }
     }
 
     PrismeTheme(settings = settings) {
@@ -47,25 +66,36 @@ fun PrismeApp(container: AppContainer) {
         }
         SystemBarAppearance(lightIcons = screen == AppScreen.CAMERA || darkTheme)
 
-        when (screen) {
-            AppScreen.CAMERA -> CameraScreen(
-                container = container,
-                settings = settings,
-                onUpdateSettings = updateSettings,
-                onOpenSettings = { screen = AppScreen.SETTINGS },
-            )
+        AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                val forward = targetState.ordinal > initialState.ordinal
+                val slideIn = slideInHorizontally(tween(240)) { width -> if (forward) width / 5 else -width / 5 }
+                val slideOut = slideOutHorizontally(tween(200)) { width -> if (forward) -width / 6 else width / 6 }
+                (slideIn + fadeIn(tween(220))) togetherWith (slideOut + fadeOut(tween(160)))
+            },
+            label = "screenTransition",
+        ) { target ->
+            when (target) {
+                AppScreen.CAMERA -> CameraScreen(
+                    container = container,
+                    settings = settings,
+                    onUpdateSettings = updateSettings,
+                    onOpenSettings = { screen = AppScreen.SETTINGS },
+                )
 
-            AppScreen.SETTINGS -> SettingsScreen(
-                settings = settings,
-                onUpdateSettings = updateSettings,
-                onResetSettings = resetSettings,
-                onBack = { screen = AppScreen.CAMERA },
-                onOpenParity = { screen = AppScreen.PARITY },
-            )
+                AppScreen.SETTINGS -> SettingsScreen(
+                    settings = settings,
+                    onUpdateSettings = updateSettings,
+                    onResetSettings = resetSettings,
+                    onBack = { screen = AppScreen.CAMERA },
+                    onOpenParity = { screen = AppScreen.PARITY },
+                )
 
-            AppScreen.PARITY -> ParityScreen(
-                onBack = { screen = AppScreen.SETTINGS },
-            )
+                AppScreen.PARITY -> ParityScreen(
+                    onBack = { screen = AppScreen.SETTINGS },
+                )
+            }
         }
     }
 }

@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Prisme</string>
+    <string name="app_name_prism_camera">Prism Camera</string>
+    <string name="app_name_camera">Appareil photo</string>
     <string name="tagline">La photo, sans traces.</string>
 
     <!-- Navigation et accessibilité -->
@@ -14,6 +16,8 @@
 
     <!-- Caméra -->
     <string name="mode_photo">Photo</string>
+    <string name="mode_night">Nuit</string>
+    <string name="mode_quick_shot">Rapide</string>
     <string name="mode_video">Vidéo</string>
     <string name="cd_switch_camera">Changer d’objectif</string>
     <string name="cd_gallery">Ouvrir la galerie des photos prises</string>
@@ -26,6 +30,7 @@
     <string name="audio_on">Son</string>
     <string name="audio_off">Muet</string>
     <string name="cd_privacy">Confidentialité de la photo : %1$s, appuyer pour changer</string>
+    <string name="cd_hdr">HDR : %1$s, appuyer pour changer</string>
     <string name="cd_quality">Qualité vidéo : %1$s, appuyer pour changer</string>
     <string name="privacy_anonymous">Anonyme</string>
     <string name="privacy_device">Appareil</string>
@@ -41,9 +46,9 @@
     <string name="ratio_square">1:1</string>
     <string name="ratio_sixteen_nine">16:9</string>
     <string name="ratio_full">Plein</string>
-    <string name="quick_settings_label">Réglages</string>    <string name="capture_saved">Photo enregistrée dans Pictures/Prisme</string>
+    <string name="quick_settings_label">Réglages</string>    <string name="capture_saved">Photo enregistrée</string>
     <string name="capture_error">Échec de la capture : %1$s</string>
-    <string name="video_saved">Vidéo enregistrée dans Movies/Prisme</string>
+    <string name="video_saved">Vidéo enregistrée</string>
     <string name="video_error">Vidéo : %1$s</string>
     <string name="microphone_denied">Microphone refusé : la vidéo sera enregistrée sans son.</string>
     <string name="camera_unavailable">Caméra indisponible : %1$s</string>
@@ -89,9 +94,32 @@
     <string name="section_privacy">Confidentialité</string>
     <string name="section_appearance">Apparence</string>
     <string name="section_about">À propos</string>
+    <string name="section_app">Application</string>
+    <string name="setting_app_name_title">Nom de l’application</string>
+    <string name="setting_app_name_desc">Nom affiché sur l’écran d’accueil</string>
+    <string name="setting_app_icon_title">Icône de l’application</string>
+    <string name="setting_app_icon_desc">Icône affichée sur l’écran d’accueil</string>
+    <string name="section_storage">Stockage</string>
+    <string name="setting_photo_folder_title">Dossier des photos</string>
+    <string name="setting_photo_folder_default">Pictures/Prisme (par défaut)</string>
+    <string name="setting_video_folder_title">Dossier des vidéos</string>
+    <string name="setting_video_folder_default">Movies/Prisme (par défaut)</string>
+    <string name="setting_folder_custom">Dossier choisi : %1$s</string>
+    <string name="setting_folders_reset_title">Dossiers par défaut</string>
+    <string name="setting_folders_reset_desc">Revenir à Pictures/Prisme et Movies/Prisme</string>
+    <string name="folder_picker_error">Impossible d’accéder à ce dossier</string>
+    <string name="folder_photo_chosen">Dossier des photos mis à jour</string>
+    <string name="folder_video_chosen">Dossier des vidéos mis à jour</string>
+    <string name="folders_reset_done">Dossiers réinitialisés</string>
+    <string name="app_icon_prism">Prisme</string>
+    <string name="app_icon_camera">Caméra</string>
     <string name="setting_ratio_title">Format photo</string>
     <string name="setting_ratio_desc">Cadrage du viseur et de la photo : 4:3, 1:1 ou 16:9</string>
     <string name="setting_grid_title">Grille</string>
+    <string name="setting_hdr_title">HDR</string>
+    <string name="setting_hdr_desc">Couleurs plus naturelles et éclatantes, appliquées après capture</string>
+    <string name="setting_stabilization_title">Stabilisation d’image</string>
+    <string name="setting_stabilization_desc">Active la stabilisation de l’aperçu, des vidéos et de l’optique</string>
     <string name="section_zoom">Molette de zoom</string>
     <string name="setting_zoom_adaptive_title">Sensibilité adaptative</string>
     <string name="setting_zoom_adaptive_desc">Plus le doigt va vite, plus la molette avance</string>

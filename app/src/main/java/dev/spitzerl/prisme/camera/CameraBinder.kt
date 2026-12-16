@@ -5,10 +5,22 @@ import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CaptureRequest
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Range
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
@@ -17,6 +29,7 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
@@ -25,14 +38,19 @@ import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
+import com.google.common.util.concurrent.ListenableFuture
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
+import dev.spitzerl.prisme.data.DocumentTreeStorage
 import dev.spitzerl.prisme.privacy.CapturePayload
 import dev.spitzerl.prisme.settings.FlashSetting
 import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.VideoQuality
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,13 +59,17 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.TimeUnit
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.log2
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
-enum class CaptureMode { PHOTO, VIDEO }
+enum class CaptureMode { PHOTO, NIGHT, QUICK_SHOT, VIDEO }
 
 enum class LensFacing { BACK, FRONT }
 
@@ -66,12 +88,14 @@ private data class BindRequest(
     val facing: LensFacing,
     val quality: VideoQuality,
     val aspectRatio: Int,
+    val stabilization: Boolean,
 )
 
 /**
  * Thin adapter around CameraX. It owns camera binding, still capture and video
  * recording, and exposes a small observable surface to the UI.
  */
+@OptIn(ExperimentalCamera2Interop::class)
 class CameraBinder(
     private val context: Context,
     private val lifecycleOwner: LifecycleOwner,
@@ -90,6 +114,23 @@ class CameraBinder(
     private var recording: Recording? = null
     private var boundRequest: BindRequest? = null
     private var targetRotation: Int = android.view.Surface.ROTATION_0
+    private var recordingTempFile: File? = null
+    private val copyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var boundCameraInfo: CameraInfo? = null
+    private var boundFrameRateRange: Range<Int>? = null
+    private var boundStabilization: Boolean = false
+    private var quickShot: Boolean = false
+    private var ambientLux: Float = 300f
+    private val sensorManager = context.getSystemService(SensorManager::class.java)
+    private val lightSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_LIGHT)
+    private val lightListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            ambientLux = event.values.firstOrNull()?.coerceAtLeast(1f) ?: ambientLux
+            if (quickShot) camera?.let { applyCamera2Tuning(it) }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
 
     private val _zoom = MutableStateFlow(ZoomRange())
     val zoom: StateFlow<ZoomRange> = _zoom.asStateFlow()
@@ -108,9 +149,10 @@ class CameraBinder(
         facing: LensFacing,
         quality: VideoQuality,
         aspectRatio: Int,
+        stabilization: Boolean,
     ) {
         bindMutex.withLock {
-            val request = BindRequest(facing, quality, aspectRatio)
+            val request = BindRequest(facing, quality, aspectRatio, stabilization)
             if (request == boundRequest && camera != null) return
             withContext(Dispatchers.Main.immediate) {
                 stopRecordingInternal()
@@ -119,15 +161,28 @@ class CameraBinder(
                 cameraProvider.unbindAll()
                 detachZoomObserver()
 
-                val preview = Preview.Builder()
-                    .setTargetAspectRatio(aspectRatio)
-                    .build()
-                    .also {
-                        it.surfaceProvider = previewView.surfaceProvider
-                    }
                 val selector = when (facing) {
                     LensFacing.BACK -> CameraSelector.DEFAULT_BACK_CAMERA
                     LensFacing.FRONT -> CameraSelector.DEFAULT_FRONT_CAMERA
+                }
+                val cameraInfo = runCatching {
+                    selector.filter(cameraProvider.availableCameraInfos).firstOrNull()
+                }.getOrNull()
+                val frameRateRange = cameraInfo?.let { maxFrameRateRange(it) }
+                val previewStabilizationSupported = cameraInfo != null && runCatching {
+                    Preview.getPreviewCapabilities(cameraInfo).isStabilizationSupported
+                }.getOrDefault(false)
+                val videoStabilizationSupported = cameraInfo != null && runCatching {
+                    Recorder.getVideoCapabilities(cameraInfo).isStabilizationSupported
+                }.getOrDefault(false)
+
+                val previewBuilder = Preview.Builder().setTargetAspectRatio(aspectRatio)
+                if (stabilization && previewStabilizationSupported) {
+                    previewBuilder.setPreviewStabilizationEnabled(true)
+                }
+                frameRateRange?.let { previewBuilder.setTargetFrameRate(it) }
+                val preview = previewBuilder.build().also {
+                    it.surfaceProvider = previewView.surfaceProvider
                 }
                 val capture = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
@@ -145,8 +200,13 @@ class CameraBinder(
                 val recorder = Recorder.Builder()
                     .setQualitySelector(selectorQuality)
                     .build()
-                val video = VideoCapture.withOutput(recorder)
-                video.targetRotation = targetRotation
+                val videoBuilder = VideoCapture.Builder(recorder)
+                    .setTargetRotation(targetRotation)
+                if (stabilization && videoStabilizationSupported) {
+                    videoBuilder.setVideoStabilizationEnabled(true)
+                }
+                frameRateRange?.let { videoBuilder.setTargetFrameRate(it) }
+                val video = videoBuilder.build()
                 imageCapture = capture
                 videoCapture = video
 
@@ -159,6 +219,11 @@ class CameraBinder(
                 )
                 boundCamera.cameraInfo.zoomState.observeForever(zoomObserver)
                 boundRequest = request
+                boundCameraInfo = cameraInfo
+                boundFrameRateRange = frameRateRange
+                boundStabilization = stabilization
+                applyCamera2Tuning(boundCamera)
+                applyExposureBoost()
                 _bound.value = true
             }
         }
@@ -170,6 +235,110 @@ class CameraBinder(
         targetRotation = rotation
         imageCapture?.targetRotation = rotation
         videoCapture?.targetRotation = rotation
+    }
+
+    private var nightBoost = false
+
+    private fun maxFrameRateRange(info: CameraInfo): Range<Int>? {
+        val ranges = info.supportedFrameRateRanges
+        if (ranges.isEmpty()) return null
+        val standard = ranges.filter { it.upper <= 60 }
+        val pool = standard.ifEmpty { ranges }
+        return pool.maxWithOrNull(compareBy<Range<Int>> { it.upper }.thenBy { it.lower })
+    }
+
+    private fun applyCamera2Tuning(boundCamera: Camera) {
+        val options = CaptureRequestOptions.Builder()
+        boundFrameRateRange?.let {
+            options.setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it)
+        }
+        val info = boundCameraInfo
+        val oisModes = info?.let {
+            runCatching {
+                Camera2CameraInfo.from(it)
+                    .getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)
+            }.getOrNull()
+        }
+        if (oisModes != null) {
+            val desired = if (boundStabilization && oisModes.contains(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON)) {
+                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON
+            } else if (oisModes.contains(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF)) {
+                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF
+            } else {
+                null
+            }
+            if (desired != null) {
+                options.setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, desired)
+            }
+        }
+        if (quickShot) {
+            quickShotExposure(info)?.let { (exposureNs, iso) ->
+                options.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
+                options.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposureNs)
+                options.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
+            }
+            if (info?.isLowLightBoostSupported() == true) {
+                runCatching { boundCamera.cameraControl.enableLowLightBoostAsync(false) }
+            }
+        }
+        runCatching {
+            Camera2CameraControl.from(boundCamera.cameraControl)
+                .setCaptureRequestOptions(options.build())
+        }
+    }
+
+    /**
+     * Very short manual exposure for Quick Shot: keeps ISO in the sensor range,
+     * picks between 1/10000 s and 1/500 s depending on ambient light.
+     */
+    private fun quickShotExposure(info: CameraInfo?): Pair<Long, Int>? {
+        val lux = ambientLux.coerceAtLeast(5f)
+        val ev = log2(lux.toDouble()) - 2.0
+        val aperture = 1.8
+        val n2 = aperture * aperture
+        val idealSeconds = n2 / 2.0.pow(ev)
+        val seconds = idealSeconds.coerceIn(MIN_QUICK_EXPOSURE_SECONDS, MAX_QUICK_EXPOSURE_SECONDS)
+        val sensitivityRange = info?.let {
+            runCatching {
+                Camera2CameraInfo.from(it)
+                    .getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            }.getOrNull()
+        }
+        val minIso = sensitivityRange?.lower ?: 50
+        val maxIso = sensitivityRange?.upper ?: 12800
+        val iso = (100.0 * n2 / (seconds * 2.0.pow(ev))).roundToInt().coerceIn(minIso, maxIso)
+        return (seconds * 1_000_000_000.0).toLong() to iso
+    }
+
+    /** Quick Shot skips post-processing and uses a very short manual exposure. */
+    fun setQuickShot(enabled: Boolean) {
+        if (quickShot == enabled) return
+        quickShot = enabled
+        val sm = sensorManager
+        val light = lightSensor
+        if (sm != null && light != null) {
+            runCatching {
+                if (enabled) sm.registerListener(lightListener, light, SensorManager.SENSOR_DELAY_NORMAL)
+                else sm.unregisterListener(lightListener)
+            }
+        }
+        camera?.let { applyCamera2Tuning(it) }
+    }
+
+    /** Night mode lifts the exposure a little; the effect is reapplied on next bind. */
+    fun setNightBoost(enabled: Boolean) {
+        nightBoost = enabled
+        applyExposureBoost()
+    }
+
+    private fun applyExposureBoost() {
+        val boundCamera = camera ?: return
+        val state = boundCamera.cameraInfo.exposureState
+        if (!state.isExposureCompensationSupported) return
+        val range = state.exposureCompensationRange
+        val target = (if (nightBoost) range.upper.coerceAtMost(NIGHT_EXPOSURE_INDEX) else 0)
+            .coerceIn(range.lower, range.upper)
+        runCatching { boundCamera.cameraControl.setExposureCompensationIndex(target) }
     }
 
     fun setZoomRatio(ratio: Float) {
@@ -227,6 +396,7 @@ class CameraBinder(
 
     fun startRecording(
         withAudio: Boolean,
+        folderUri: String?,
         onSaved: (Uri) -> Unit,
         onError: (String) -> Unit,
     ) {
@@ -237,17 +407,28 @@ class CameraBinder(
         if (recording != null) return
 
         val now = LocalDateTime.now().format(STAMP)
-        val values = ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, "PRISME_VIDEO_$now.mp4")
-            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, "${VIDEO_DIRECTORY}/")
+        val fileName = "PRISME_VIDEO_$now.mp4"
+        val tempFile = folderUri?.let { File(context.cacheDir, fileName) }
+        recordingTempFile = tempFile
+        var pending = if (tempFile != null) {
+            capture.output.prepareRecording(
+                context,
+                FileOutputOptions.Builder(tempFile).build(),
+            )
+        } else {
+            val values = ContentValues().apply {
+                put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                put(MediaStore.Video.Media.RELATIVE_PATH, "${VIDEO_DIRECTORY}/")
+            }
+            val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            capture.output.prepareRecording(
+                context,
+                MediaStoreOutputOptions.Builder(context.contentResolver, collection)
+                    .setContentValues(values)
+                    .build(),
+            )
         }
-        val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val outputOptions = MediaStoreOutputOptions.Builder(context.contentResolver, collection)
-            .setContentValues(values)
-            .build()
-
-        var pending = capture.output.prepareRecording(context, outputOptions)
         val audioAllowed = withAudio &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (audioAllowed) {
@@ -267,13 +448,40 @@ class CameraBinder(
                 }
 
                 is VideoRecordEvent.Finalize -> {
+                    val temp = recordingTempFile
                     recording = null
+                    recordingTempFile = null
                     _recordingState.value = RecordingState()
-                    if (event.hasError()) {
-                        runCatching { context.contentResolver.delete(event.outputResults.outputUri, null, null) }
-                        onError("Enregistrement interrompu (code ${event.error})")
-                    } else {
-                        onSaved(event.outputResults.outputUri)
+                    when {
+                        event.hasError() -> {
+                            temp?.delete()
+                            runCatching { context.contentResolver.delete(event.outputResults.outputUri, null, null) }
+                            temp?.let { runCatching { it.delete() } }
+                            onError("Enregistrement interrompu (code ${event.error})")
+                        }
+
+                        temp != null && folderUri != null -> {
+                            copyScope.launch {
+                                val result = runCatching {
+                                    DocumentTreeStorage.saveFile(
+                                        context = context,
+                                        treeUriString = folderUri,
+                                        mimeType = "video/mp4",
+                                        displayName = fileName,
+                                        source = temp,
+                                    )
+                                }
+                                temp.delete()
+                                mainExecutor.execute {
+                                    result.fold(
+                                        onSuccess = onSaved,
+                                        onFailure = { onError("Vidéo : ${it.message ?: "erreur inconnue"}") },
+                                    )
+                                }
+                            }
+                        }
+
+                        else -> onSaved(event.outputResults.outputUri)
                     }
                 }
             }
@@ -286,6 +494,7 @@ class CameraBinder(
 
     fun unbind() {
         stopRecordingInternal()
+        sensorManager?.let { runCatching { it.unregisterListener(lightListener) } }
         detachZoomObserver()
         provider?.unbindAll()
         camera = null
@@ -308,7 +517,9 @@ class CameraBinder(
     }
 
     private suspend fun awaitProvider(): ProcessCameraProvider = suspendCancellableCoroutine { continuation ->
-        val future = ProcessCameraProvider.getInstance(context)
+        val future = cachedProviderFuture ?: ProcessCameraProvider.getInstance(context).also {
+            cachedProviderFuture = it
+        }
         future.addListener(
             {
                 runCatching { future.get() }
@@ -321,6 +532,21 @@ class CameraBinder(
 
     companion object {
         const val VIDEO_DIRECTORY = "Movies/Prisme"
+        private const val NIGHT_EXPOSURE_INDEX = 6
+        private const val MIN_QUICK_EXPOSURE_SECONDS = 0.0001
+        private const val MAX_QUICK_EXPOSURE_SECONDS = 0.002
+
+        @Volatile
+        private var cachedProviderFuture: ListenableFuture<ProcessCameraProvider>? = null
+
+        /** Starts CameraX initialization as early as Application.onCreate. */
+        fun warmUp(context: Context) {
+            if (cachedProviderFuture == null) {
+                runCatching {
+                    cachedProviderFuture = ProcessCameraProvider.getInstance(context.applicationContext)
+                }
+            }
+        }
         private val STAMP = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
     }
 }

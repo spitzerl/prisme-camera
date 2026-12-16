@@ -72,6 +72,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun GallerySheet(
     photoStore: PhotoStore,
+    photoFolderUri: String? = null,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -80,9 +81,9 @@ fun GallerySheet(
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(photoFolderUri) {
         val result = withContext(Dispatchers.IO) {
-            runCatching { photoStore.recentPhotos(limit = MAX_PHOTOS) }
+            runCatching { photoStore.recentPhotos(limit = MAX_PHOTOS, folderUri = photoFolderUri) }
         }
         failed = result.isFailure
         photos = result.getOrDefault(emptyList())
