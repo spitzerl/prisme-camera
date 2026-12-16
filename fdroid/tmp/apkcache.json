@@ -2,7 +2,7 @@
   "METADATA_VERSION": 20002,
   "allow_disabled_algorithms": false,
   "app-release.apk": {
-    "hash": "e141ffa588e87c6b4feb82c9efea9e07c90f62e2e9fc60f1c901bbfc8dbe4fd1",
+    "hash": "f58d3b19c5b607b9ac527624b2d936439cca036f9385d6e7e5a2e4032ebaeea2",
     "hashType": "sha256",
     "uses-permission": [
       [
@@ -34,10 +34,10 @@
     "icons": {},
     "antiFeatures": {},
     "packageName": "dev.spitzerl.prisme",
-    "versionCode": 2,
+    "versionCode": 3,
     "name": "Prisme",
-    "versionName": "0.2.0",
-    "minSdkVersion": 34,
+    "versionName": "0.3.0",
+    "minSdkVersion": 33,
     "targetSdkVersion": 37,
     "nativecode": [
       "arm64-v8a",
@@ -47,8 +47,8 @@
     ],
     "sig": "f04ef364c5dbf0d8a9c975be4197179d",
     "signer": "e57d19225284f41f1b5011d639a43cfa0adc28d96d5df5573713a4720229468b",
-    "size": 4496358,
+    "size": 4519974,
     "apkName": "app-release.apk",
-    "added": 1797422874.031646
+    "added": 1797422874.0
   }
 }
