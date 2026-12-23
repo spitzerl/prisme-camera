@@ -47,9 +47,9 @@ FDROID_DIR="$WORK/fdroid"
 mkdir -p "$FDROID_DIR/repo" "$FDROID_DIR/metadata"
 
 cp "$METADATA_SRC" "$FDROID_DIR/metadata/dev.spitzerl.prisme.yml"
-cp "$APK" "$FDROID_DIR/repo/"
-# Versioned copy used by the Orion Store / web page links (Orion resolves .apk links).
-find "$FDROID_DIR/repo" -maxdepth 1 -type f -name 'Prisme-*.apk' -delete
+# Keep a single versioned APK in the repository: fdroidserver rejects duplicates
+# with the same package name/versionCode, and Orion resolves versioned .apk links.
+find "$FDROID_DIR/repo" -maxdepth 1 -type f \( -name 'Prisme-*.apk' -o -name 'app-release.apk' \) -delete
 cp "$APK" "$FDROID_DIR/repo/$APK_LINK"
 
 # config.yml reste non suivi : il contient les mots de passe.
