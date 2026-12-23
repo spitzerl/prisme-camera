@@ -275,6 +275,7 @@ private fun CameraContent(
 
     LaunchedEffect(mode) {
         binder.setNightBoost(mode == CaptureMode.NIGHT)
+        binder.setVideoStabilizationActive(mode == CaptureMode.VIDEO)
     }
 
     val effectiveRatio = if (mode == CaptureMode.VIDEO) PhotoRatio.SIXTEEN_NINE else settings.photoRatio
@@ -736,7 +737,8 @@ private fun CameraContent(
                     onDialDrag = { dragDp, speedDp ->
                         val current = zoom
                         val deltaFraction = ZoomMath.dragFractionDelta(
-                            dragDp = dragDp,
+                            // Scroll direction is inverted relative to finger travel.
+                            dragDp = -dragDp,
                             speedDpPerSecond = speedDp,
                             adaptive = settings.zoomAdaptiveScroll,
                             sensitivity = settings.zoomSensitivity,

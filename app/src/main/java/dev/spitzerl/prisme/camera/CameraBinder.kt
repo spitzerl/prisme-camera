@@ -5,23 +5,30 @@ import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Range
 import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.MeteringPoint
 import androidx.camera.core.Preview
 import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -118,6 +125,15 @@ class CameraBinder(
     private var boundCameraInfo: CameraInfo? = null
     private var boundFrameRateRange: Range<Int>? = null
     private var boundStabilization: Boolean = false
+    private var boundVideoStabilizationSupported: Boolean = false
+    private var videoStabilizationActive: Boolean = false
+    private var focusRecoveryDecider: AutoFocusRecovery.Decider? = null
+    @Volatile
+    private var focusLockUntil: Long = 0L
+    @Volatile
+    private var focusSuppressStaleUntil: Long = 0L
+    private var focusRequestGeneration: Int = 0
+    private var activeMeteringPoint: MeteringPoint? = null
 
     private val _zoom = MutableStateFlow(ZoomRange())
     val zoom: StateFlow<ZoomRange> = _zoom.asStateFlow()
@@ -159,18 +175,17 @@ class CameraBinder(
                     selector.filter(cameraProvider.availableCameraInfos).firstOrNull()
                 }.getOrNull()
                 val frameRateRange = cameraInfo?.let { maxFrameRateRange(it) }
-                val previewStabilizationSupported = cameraInfo != null && runCatching {
-                    Preview.getPreviewCapabilities(cameraInfo).isStabilizationSupported
-                }.getOrDefault(false)
                 val videoStabilizationSupported = cameraInfo != null && runCatching {
                     Recorder.getVideoCapabilities(cameraInfo).isStabilizationSupported
                 }.getOrDefault(false)
 
+                // Preview stabilization is intentionally left off: on zoomed photo
+                // framing it lags behind finger movement and crops the preview.
+                // Video stabilization and optical stabilization remain available.
                 val previewBuilder = Preview.Builder().setTargetAspectRatio(aspectRatio)
-                if (stabilization && previewStabilizationSupported) {
-                    previewBuilder.setPreviewStabilizationEnabled(true)
-                }
                 frameRateRange?.let { previewBuilder.setTargetFrameRate(it) }
+                val recoveryDecider = buildFocusRecoveryDecider(cameraInfo)
+                attachFocusRecoveryCallback(previewBuilder, recoveryDecider)
                 val preview = previewBuilder.build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
@@ -192,13 +207,16 @@ class CameraBinder(
                     .build()
                 val videoBuilder = VideoCapture.Builder(recorder)
                     .setTargetRotation(targetRotation)
-                if (stabilization && videoStabilizationSupported) {
-                    videoBuilder.setVideoStabilizationEnabled(true)
-                }
                 frameRateRange?.let { videoBuilder.setTargetFrameRate(it) }
                 val video = videoBuilder.build()
+                boundVideoStabilizationSupported = videoStabilizationSupported
                 imageCapture = capture
                 videoCapture = video
+                focusRecoveryDecider = recoveryDecider
+                focusLockUntil = 0L
+                focusSuppressStaleUntil = 0L
+                focusRequestGeneration += 1
+                activeMeteringPoint = null
 
                 val boundCamera = cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, capture, video)
                 camera = boundCamera
@@ -270,10 +288,39 @@ class CameraBinder(
                 options.setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, desired)
             }
         }
+        val videoStabModes = info?.let {
+            runCatching {
+                Camera2CameraInfo.from(it)
+                    .getCameraCharacteristic(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)
+            }.getOrNull()
+        }
+        if (videoStabModes != null) {
+            val desired = if (
+                boundStabilization && videoStabilizationActive && boundVideoStabilizationSupported &&
+                videoStabModes.contains(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON)
+            ) {
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON
+            } else {
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF
+            }
+            if (videoStabModes.contains(desired)) {
+                options.setCaptureRequestOption(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, desired)
+            }
+        }
         runCatching {
             Camera2CameraControl.from(boundCamera.cameraControl)
                 .setCaptureRequestOptions(options.build())
         }
+    }
+
+    /**
+     * Electronic stabilization is only active while filming: in photo mode it
+     * crops the preview and makes zoom/pan feel sluggish, with no benefit to stills.
+     */
+    fun setVideoStabilizationActive(active: Boolean) {
+        if (videoStabilizationActive == active) return
+        videoStabilizationActive = active
+        camera?.let { applyCamera2Tuning(it) }
     }
 
     /** Night mode uses low-light boost and exposure compensation when the camera exposes them. */
@@ -303,6 +350,8 @@ class CameraBinder(
     fun setZoomRatio(ratio: Float) {
         val current = _zoom.value
         val target = ratio.coerceIn(current.min, current.max)
+        activeMeteringPoint = null
+        releaseFocusLock()
         camera?.cameraControl?.setZoomRatio(target)
     }
 
@@ -314,13 +363,128 @@ class CameraBinder(
     fun focusAt(x: Float, y: Float, onResult: (Boolean) -> Unit = {}) {
         val control = camera?.cameraControl ?: return
         val point = previewView.meteringPointFactory.createPoint(x, y)
-        val action = FocusMeteringAction.Builder(
-            point,
-            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB,
-        ).setAutoCancelDuration(3, TimeUnit.SECONDS).build()
+        activeMeteringPoint = point
+        val action = FocusMeteringAction.Builder(point, METERING_FLAGS)
+            .setAutoCancelDuration(FOCUS_LOCK_MILLIS, TimeUnit.MILLISECONDS)
+            .build()
+        val generation = ++focusRequestGeneration
+        focusLockUntil = SystemClock.elapsedRealtime() + FOCUS_LOCK_MILLIS
         val future = control.startFocusAndMetering(action)
         future.addListener(
-            { onResult(runCatching { future.get().isFocusSuccessful }.getOrDefault(false)) },
+            {
+                onResult(runCatching { future.get().isFocusSuccessful }.getOrDefault(false))
+                // Release the one-shot AF lock as soon as the scan completes, then
+                // keep metering/focusing around the tapped point while staying CAF.
+                if (generation == focusRequestGeneration) releaseFocusLock(activeMeteringPoint)
+            },
+            mainExecutor,
+        )
+    }
+
+    private fun buildFocusRecoveryDecider(cameraInfo: CameraInfo?): AutoFocusRecovery.Decider {
+        val physicalInfos = cameraInfo?.let {
+            runCatching { it.physicalCameraInfos }.getOrNull()
+        }.orEmpty()
+        val physicalId: (CameraInfo) -> String? = { info ->
+            runCatching { Camera2CameraInfo.from(info).cameraId }.getOrNull()
+        }
+        val mainPhysicalId = physicalInfos
+            .filter { kotlin.math.abs(it.intrinsicZoomRatio - 1f) <= 0.05f }
+            .mapNotNull(physicalId)
+            .firstOrNull()
+        val macroPhysicalIds = physicalInfos
+            .filter { it.intrinsicZoomRatio in 0.01f..0.95f }
+            .mapNotNull(physicalId)
+            .toSet()
+        return AutoFocusRecovery.Decider(macroPhysicalIds, mainPhysicalId)
+    }
+
+    private fun attachFocusRecoveryCallback(
+        previewBuilder: Preview.Builder,
+        decider: AutoFocusRecovery.Decider,
+    ) {
+        Camera2Interop.Extender(previewBuilder).setSessionCaptureCallback(
+            object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(
+                    session: CameraCaptureSession,
+                    request: CaptureRequest,
+                    result: TotalCaptureResult,
+                ) {
+                    val now = SystemClock.elapsedRealtime()
+                    val action = decider.onCapture(
+                        activePhysicalId = result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID),
+                        zoomRatio = result.get(CaptureResult.CONTROL_ZOOM_RATIO),
+                        afMode = result.get(CaptureResult.CONTROL_AF_MODE),
+                        afState = result.get(CaptureResult.CONTROL_AF_STATE),
+                        focusLockActive = now < focusLockUntil || now < focusSuppressStaleUntil,
+                        nowMillis = now,
+                    )
+                    if (action != AutoFocusRecovery.Action.NONE) {
+                        mainExecutor.execute {
+                            if (focusRecoveryDecider === decider) handleFocusRecovery(action)
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    private fun handleFocusRecovery(action: AutoFocusRecovery.Action) {
+        val control = camera?.cameraControl ?: return
+        when (action) {
+            AutoFocusRecovery.Action.NONE -> Unit
+            AutoFocusRecovery.Action.RELEASE_LOCK -> cancelFocusLock(activeMeteringPoint)
+            AutoFocusRecovery.Action.REFOCUS -> {
+                val point = activeMeteringPoint ?: centerMeteringPoint() ?: return
+                val action = FocusMeteringAction.Builder(point, METERING_FLAGS)
+                    .setAutoCancelDuration(REFOCUS_LOCK_MILLIS, TimeUnit.MILLISECONDS)
+                    .build()
+                val generation = ++focusRequestGeneration
+                focusLockUntil = SystemClock.elapsedRealtime() + REFOCUS_LOCK_MILLIS
+                val future = runCatching { control.startFocusAndMetering(action) }.getOrNull() ?: run {
+                    focusLockUntil = 0L
+                    return
+                }
+                future.addListener(
+                    {
+                        if (generation == focusRequestGeneration) releaseFocusLock(activeMeteringPoint)
+                    },
+                    mainExecutor,
+                )
+            }
+        }
+    }
+
+    private fun centerMeteringPoint(): MeteringPoint? {
+        val width = previewView.width.toFloat()
+        val height = previewView.height.toFloat()
+        if (width <= 0f || height <= 0f) return null
+        return previewView.meteringPointFactory.createPoint(width / 2f, height / 2f)
+    }
+
+    private fun releaseFocusLock(restorePoint: MeteringPoint? = null) {
+        if (focusLockUntil == 0L) return
+        cancelFocusLock(restorePoint)
+    }
+
+    private fun cancelFocusLock(restorePoint: MeteringPoint? = null) {
+        focusLockUntil = 0L
+        // Ignore capture results still reporting the one-shot AF mode while the
+        // cancel request propagates to the camera device.
+        focusSuppressStaleUntil = SystemClock.elapsedRealtime() + CANCEL_GRACE_MILLIS
+        val generation = ++focusRequestGeneration
+        val control = camera?.cameraControl ?: return
+        val cancelled = runCatching { control.cancelFocusAndMetering() }.getOrNull()
+        if (restorePoint == null || cancelled == null) return
+        cancelled.addListener(
+            {
+                if (generation != focusRequestGeneration) return@addListener
+                val regionAction = FocusMeteringAction.Builder(restorePoint, METERING_FLAGS)
+                    .setLockingMode(0)
+                    .disableAutoCancel()
+                    .build()
+                runCatching { control.startFocusAndMetering(regionAction) }
+            },
             mainExecutor,
         )
     }
@@ -459,6 +623,11 @@ class CameraBinder(
         imageCapture = null
         videoCapture = null
         boundRequest = null
+        focusRecoveryDecider = null
+        focusLockUntil = 0L
+        focusSuppressStaleUntil = 0L
+        focusRequestGeneration += 1
+        activeMeteringPoint = null
         _capabilities.value = CameraCapabilities()
         _bound.value = false
         _zoom.value = ZoomRange()
@@ -492,6 +661,11 @@ class CameraBinder(
     companion object {
         const val VIDEO_DIRECTORY = "Movies/Prisme"
         private const val NIGHT_EXPOSURE_INDEX = 6
+        private const val FOCUS_LOCK_MILLIS = 1_500L
+        private const val REFOCUS_LOCK_MILLIS = 1_500L
+        private const val CANCEL_GRACE_MILLIS = 500L
+        private const val METERING_FLAGS = FocusMeteringAction.FLAG_AF or
+            FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB
 
         @Volatile
         private var cachedProviderFuture: ListenableFuture<ProcessCameraProvider>? = null

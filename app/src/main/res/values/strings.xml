@@ -115,7 +115,7 @@
     <string name="setting_hdr_title">HDR</string>
     <string name="setting_hdr_desc">Couleurs plus naturelles et éclatantes, appliquées après capture</string>
     <string name="setting_stabilization_title">Stabilisation d’image</string>
-    <string name="setting_stabilization_desc">Active la stabilisation de l’aperçu, des vidéos et de l’optique</string>
+    <string name="setting_stabilization_desc">Stabilise les vidéos et l’optique, sans ralentir l’aperçu photo</string>
     <string name="section_zoom">Molette de zoom</string>
     <string name="setting_zoom_adaptive_title">Sensibilité adaptative</string>
     <string name="setting_zoom_adaptive_desc">Plus le doigt va vite, plus la molette avance</string>
