@@ -1,36 +1,36 @@
-# Contribuer à Prisme
+# Contributing to Prisme
 
 ## Branches
 
-`main` reste toujours publiable. Chaque changement passe par une branche courte et une pull request.
+`main` is always releasable. Every change goes through a short-lived branch and a pull request.
 
-| Préfixe | Usage |
+| Prefix | Usage |
 |---|---|
-| `feat/` | nouvelle fonctionnalité |
-| `fix/` | correction de bug |
-| `docs/` | documentation seule |
-| `chore/` | outillage, dépendances, configuration |
-| `refactor/` | réorganisation sans changement de comportement |
-| `test/` | tests seuls |
+| `feat/` | new feature |
+| `fix/` | bug fix |
+| `docs/` | documentation only |
+| `chore/` | tooling, dependencies, configuration |
+| `refactor/` | reorganization without behavior change |
+| `test/` | tests only |
 
-Exemple : `feat/effects-studio`.
+Example: `feat/effects-studio`.
 
 ## Commits
 
-Format [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) :
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
 
 ```text
 <type>(<scope>): <description>
 
-[corps optionnel]
+[optional body]
 
-[footer optionnel]
+[optional footer]
 ```
 
-Types autorisés : `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`, `build`, `ci`.
-Scopes courants : `camera`, `imaging`, `settings`, `privacy`, `ui`, `docs`, `ci`.
+Allowed types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`, `build`, `ci`.
+Common scopes: `camera`, `imaging`, `settings`, `privacy`, `ui`, `docs`, `ci`.
 
-Exemples :
+Examples:
 
 ```text
 feat(camera): add Pixel 9 zoom presets
@@ -38,20 +38,20 @@ fix(privacy): strip EXIF from filtered exports
 docs(readme): document GrapheneOS installation
 ```
 
-Pour afficher le modèle de message fourni dans le dépôt :
+To use the repository commit template:
 
 ```bash
 git config commit.template .gitmessage
 ```
 
-Un hook local optionnel peut refuser les messages non conformes :
+An optional local hook can reject non-conforming commit messages:
 
 ```bash
 mkdir -p .git/hooks
 cat > .git/hooks/commit-msg <<'EOF'
 #!/bin/sh
 if ! grep -Eq '^(feat|fix|docs|test|refactor|chore|perf|build|ci)(\([a-z0-9-]+\))?!?: .+' "$1"; then
-  echo "Message de commit non conforme (voir CONTRIBUTING.md)" >&2
+  echo "Commit message does not follow CONTRIBUTING.md" >&2
   exit 1
 fi
 EOF
@@ -60,7 +60,7 @@ chmod +x .git/hooks/commit-msg
 
 ## Pull requests
 
-1. Rebasser la branche sur `main` avant de demander une revue.
-2. Décrire le comportement observable, les tests effectués et les limites connues.
-3. La CI doit passer (`testDebugUnitTest`, `lintDebug`, `assembleDebug`).
-4. Une fonctionnalité visible doit être vérifiée sur un appareil ou un émulateur ; une compilation réussie ne suffit pas.
+1. Rebase your branch onto `main` before requesting review.
+2. Describe the observable behavior, the tests performed and any known limitations.
+3. CI must pass (`testDebugUnitTest`, `lintDebug`, `assembleDebug`).
+4. A visible feature must be verified on a device or emulator; a successful build alone is not enough.

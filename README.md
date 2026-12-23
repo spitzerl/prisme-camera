@@ -2,288 +2,296 @@
 
 [![CI](https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml/badge.svg)](https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml)
 
-**La photo, sans traces.** Une caméra Android privée, pensée d'abord pour le **Google Pixel 9 sous GrapheneOS**, avec une interface **Material 3 Expressive** volontairement simple.
+**Photos without traces.** A privacy-first Android camera, designed first for the **Google Pixel 9 on GrapheneOS**, with a deliberately simple **Material 3 Expressive** interface.
 
-> **État : v0.3.1.** Interface simplifiée : plus de filtres ni d'atelier de retouche, un viseur cadré en 4:3 / 1:1 / 16:9, un réglage précis du zoom au demi-cercle et une galerie en lecture seule des photos prises. Les fonctions computationnelles avancées (HDR multi-images, mode Nuit, RAW, 50 Mpx, portrait, 4K60) restent planifiées. Voir [la feuille de route](#feuille-de-route) et [`docs/PARITY.md`](docs/PARITY.md).
+> **Status: v0.3.1.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, Night Sight, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md).
 
-## Aperçu
+## Preview
 
-| Accueil | Viseur 4:3 |
+| Home | 4:3 viewfinder |
 |---|---|
-| ![Écran d'accueil et demande de permission caméra](docs/screenshots/accueil.png) | ![Viseur 4:3 avec bandes noires et boutons paramètres, flash, minuteur, format](docs/screenshots/viseur.png) |
-| **Zoom précis** | **Galerie** |
-| ![Demi-cercle de réglage précis du zoom pendant un appui long](docs/screenshots/zoom.png) | ![Mini-galerie en lecture seule des photos prises](docs/screenshots/galerie.png) |
-| **Réglages** | |
-| ![Réglages Material 3 Expressive](docs/screenshots/reglages.png) | |
+| ![Home screen and camera permission request](docs/screenshots/accueil.png) | ![4:3 viewfinder with black bars and settings, flash, timer and ratio buttons](docs/screenshots/viseur.png) |
+| **Precision zoom** | **Gallery** |
+| ![Precision zoom half-circle while long-pressing](docs/screenshots/zoom.png) | ![Read-only mini gallery of captured photos](docs/screenshots/galerie.png) |
+| **Settings** | |
+| ![Material 3 Expressive settings](docs/screenshots/reglages.png) | |
 
-*Captures réelles sur émulateur Android 16 (profil Pixel 9, caméra émulée). Les teintes bleutées viennent des couleurs dynamiques Material You de l'émulateur ; sans couleurs dynamiques, Prisme utilise sa palette mint, ambre et violet.*
+*Real captures on an Android 16 emulator (Pixel 9 profile, emulated camera). Blue-tinted colors come from the emulator's Material You dynamic colors; without dynamic colors, Prisme uses its mint, amber and violet palette.*
 
-## Ce que fait Prisme
+## What Prisme does
 
-| Domaine | Disponible en v0.2 | Limites connues |
+| Area | Available in v0.3.1 | Known limitations |
 |---|---|---|
-| **Photo** | Capture CameraX, mise au point au toucher, flash auto/activé/désactivé, minuteur 3 s / 10 s, grille, passage avant/arrière | Pas de HDR multi-images, pas de mode Nuit, pas de RAW/DNG, pas de 50 Mpx, pas de portrait |
-| **Format** | 4:3, 1:1 et 16:9, sélectionnables depuis le bouton en haut du viseur ou les réglages. Le 4:3 et le 1:1 s'affichent entre des bandes noires haut et bas ; la photo est recadrée au format choisi (le 1:1 est recadré au centre) | Le 16:9 laisse les commandes recouvrir le bas du viseur avec un dégradé de lisibilité |
-| **Zoom** | Paliers 0,5× / 1× / 2× / 5× selon la plage exposée, pincement sur le viseur. **Appui long sur un palier puis glissement horizontal** : un demi-cercle apparaît pour ajuster précisément le zoom sur une échelle logarithmique | Au-delà de 2×, zoom numérique sans Super Res Zoom |
-| **Galerie** | La vignette en bas à gauche affiche la dernière photo. Elle ouvre une galerie en lecture seule des photos prises avec Prisme (grille de vignettes, visionneuse plein écran) | Pas de retouche, pas de filtres, pas de partage intégré ; après réinstallation, seules les photos créées par la nouvelle installation sont listées (pas de permission de bibliothèque média) |
-| **Vidéo** | Enregistrement Full HD ou 4K selon l'objectif, avec ou sans son, minuteur d'enregistrement, arrêt par le bouton ou Retour | Pas de 4K60, pas de ralenti, pas de HDR vidéo, pas de nettoyage des métadonnées vidéo |
-| **Confidentialité** | Mode **Strict** par défaut (photo réencodée sans EXIF/GPS/XMP), mode **Expert** opt-in, position uniquement en Expert + permission, aucune permission réseau | Les vidéos conservent leurs métadonnées de conteneur ; en mode Expert, un recadrage 1:1 est réencodé et perd ses EXIF |
-| **Interface** | Material 3 Expressive, couleurs dynamiques Material You, thème clair/sombre/système, Manrope, en-tête de raccourcis **format, flash et minuteur** (menus déployés sous la barre) et bascule **Full HD / 4K** en vidéo, modes `Photo · Vidéo` | Interface en français uniquement ; orientation portrait fixe |
-| **Stockage** | MediaStore : `Pictures/Prisme` pour les photos, `Movies/Prisme` pour les vidéos. Aucune permission de stockage large | Les fichiers restent lisibles par les autres applications ayant accès aux médias |
-| **Appareils** | Compatible **Android 13 et plus récent** (API 33 minimum). Cible de référence : **Pixel 9** sous GrapheneOS | Non validé sur matériel Pixel 9 à ce stade ; sur les autres appareils (Redmi, etc.), le rendu, les qualités vidéo et les paliers de zoom dépendent du matériel et de la couche constructeur |
+| **Photo** | CameraX capture, tap-to-focus that keeps metering on the tapped point in continuous AF, automatic macro lens recovery, auto/on/off flash, screen flash on the front camera, 3 s / 10 s timer, grid, front/back switch, optional selfie mirroring | No multi-frame HDR, no computational Night Sight, no RAW/DNG, no 50 MP, no portrait mode |
+| **Format** | 4:3, 1:1 and 16:9, selectable from the viewfinder header or settings. 4:3 and 1:1 are shown between black bars; photos are cropped to the chosen ratio (1:1 is center-cropped) | 16:9 lets controls overlay the bottom of the viewfinder over a legibility gradient |
+| **Zoom** | 0.5× / 1× / 2× / 5× presets depending on the exposed range, pinch-to-zoom on the viewfinder. **Long-press a preset and drag horizontally**: a half-circle dial appears for precise logarithmic zoom adjustment (scroll direction is inverted relative to finger travel) | Above 2×, zoom is digital without Super Res Zoom |
+| **Gallery** | The bottom-left thumbnail shows the latest photo and opens a read-only gallery of photos taken with Prisme (thumbnail grid, full-screen viewer) | No editing, no filters, no built-in sharing; after reinstalling, only photos created by the new installation are listed (no media library permission) |
+| **Video** | Full HD or 4K recording depending on the lens, with or without audio, recording timer, stop button or Back | No 4K60, no slow motion, no HDR video, no video metadata scrubbing |
+| **Stabilization** | Electronic stabilization is only active in Video mode; optical stabilization follows the app setting | Preview stabilization is intentionally disabled in photo mode to keep zoom and pan responsive |
+| **Privacy** | **Strict** mode by default (photo re-encoded without EXIF/GPS/XMP), opt-in **Expert** mode, location only in Expert mode with permission, no network permission | Videos keep container metadata; in Expert mode, 1:1 crops are re-encoded and lose EXIF |
+| **Interface** | Material 3 Expressive, Material You dynamic colors, light/dark/system theme, Manrope, quick header for **ratio, flash and timer** (menus below the bar), **Full HD / 4K** toggle in Video mode, `Photo · Video` modes | UI strings are currently French-only; portrait orientation locked |
+| **Storage** | MediaStore: `Pictures/Prisme` for photos, `Movies/Prisme` for videos. No broad storage permission | Files remain readable by other apps with media access |
+| **Devices** | Works on **Android 13 and newer** (API 33 minimum). Reference target: **Pixel 9** on GrapheneOS | Full Pixel 9 hardware validation is still in progress; on other devices (Redmi, etc.), image output, video quality and zoom ranges depend on hardware and vendor HAL |
 
-### Ce que Prisme n'essaie pas de faire
+### What Prisme does not try to do
 
-- **Pas de clone de Pixel Camera.** Les fonctions Google/cloud (Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens, sauvegarde cloud) sont hors périmètre.
-- **Pas de Super Res Zoom.** Les paliers 0,5× / 1× / 2× s'appuient sur les capteurs du Pixel 9 ; au-delà, le zoom est numérique et aucune qualité équivalente à Google n'est revendiquée.
-- **Pas de caméra système.** Sur GrapheneOS, les intents de capture média et le raccourci caméra de l'écran verrouillé restent contrôlés par l'application caméra système. Un APK tiers ne peut pas se les approprier.
-- **Pas de réseau.** L'application ne déclare ni `INTERNET` ni `ACCESS_NETWORK_STATE` (retirée explicitement du manifeste fusionné).
+- **No Pixel Camera clone.** Google/cloud features (Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens, cloud backup) are out of scope.
+- **No Super Res Zoom.** 0.5× / 1× / 2× presets rely on Pixel 9 sensors; beyond that, zoom is digital and no Google-equivalent quality is claimed.
+- **No system camera takeover.** On GrapheneOS, media capture intents and the lock-screen camera shortcut stay controlled by the system camera app. A third-party APK cannot claim them.
+- **No network.** The app declares neither `INTERNET` nor `ACCESS_NETWORK_STATE` (explicitly removed from the merged manifest).
 
-## Confidentialité
+## Privacy
 
-Prisme applique une politique « local d'abord », documentée en détail dans [`docs/PRIVACY.md`](docs/PRIVACY.md).
+Prisme follows a local-first policy, documented in detail in [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 ### Permissions
 
-| Permission | Moment de la demande | Usage |
+| Permission | When it is requested | Purpose |
 |---|---|---|
-| `CAMERA` | Sur l'écran d'accueil, quand l'utilisateur touche « Autoriser l'appareil photo » | Viseur, photos, vidéos |
-| `RECORD_AUDIO` | Au passage en mode Vidéo avec son activé, ou au premier enregistrement avec son | Bande-son des vidéos uniquement |
-| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Uniquement après avoir activé le mode Expert **puis** l'option « Enregistrer la position » | Ajout des coordonnées GPS aux photos : dernière position récente, sinon un point unique demandé à la capture (délai maximal 2,5 s), sans suivi continu |
+| `CAMERA` | On the home screen, when the user taps “Allow camera” | Viewfinder, photos, videos |
+| `RECORD_AUDIO` | When switching to Video mode with audio enabled, or on the first recording with audio | Video sound only |
+| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Only after enabling Expert mode **and then** “Save location” | Adds GPS coordinates to photos: latest recent fix, otherwise a single fix requested at capture time (2.5 s timeout), with no continuous tracking |
 
-Aucune autre permission sensible n'est demandée. Une permission signature interne (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) est ajoutée par AndroidX pour les receivers dynamiques ; elle n'est accordée qu'aux applications signées avec la même clé.
+No other sensitive permission is requested. An internal signature permission (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) is added by AndroidX for dynamic receivers; it is only granted to apps signed with the same key.
 
-### Métadonnées photo
+### Photo metadata
 
-| Mode | Traitement |
+| Mode | Processing |
 |---|---|
-| **Strict** (défaut) | La photo est décodée, orientée, recadrée si besoin, puis réencodée en JPEG. Aucun EXIF, GPS, XMP, commentaire ou miniature n'est écrit. La position est désactivée de force. |
-| **Expert** | En 4:3 ou 16:9, le JPEG brut de la caméra est conservé tel quel (EXIF techniques compris). En 1:1, le recadrage centré impose un réencodage : la photo perd ses EXIF. La position reste désactivée sauf activation explicite. |
+| **Strict** (default) | The photo is decoded, oriented, cropped if needed, then re-encoded as JPEG. No EXIF, GPS, XMP, comment or thumbnail is written. Location is forced off. |
+| **Expert** | At 4:3 or 16:9, the raw camera JPEG is kept as-is (including technical EXIF). At 1:1, center cropping requires re-encoding, so EXIF is removed. Location stays off unless explicitly enabled. |
 
-**Limite v0.2 :** les vidéos ne sont pas encore nettoyées. Leur conteneur MP4 peut contenir date de création, logiciel, paramètres d'encodage ou position. Le remuxage est planifié.
+**Known limitation:** videos are not scrubbed yet. Their MP4 container may contain creation date, software, encoding parameters or location. Remuxing is planned.
 
-### Vérifier soi-même
+### Verify it yourself
 
 ```bash
-# Permissions réellement déclarées (aucune ligne INTERNET / ACCESS_NETWORK_STATE attendue)
+# Actually declared permissions (no INTERNET / ACCESS_NETWORK_STATE lines expected)
 "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions app/build/outputs/apk/debug/app-debug.apk
 
-# Photos : mode strict = pas de groupe EXIF/GPS/XMP
+# Photos: strict mode = no EXIF/GPS/XMP group
 exiftool -a -G1 -s /tmp/prisme-photos/PRISME_*.jpg
 ```
 
-Le mode avion ne doit gêner aucune fonction. Les sauvegardes Android sont désactivées (`allowBackup="false"`), donc une réinstallation efface les réglages mais pas les photos de MediaStore.
+Airplane mode should not affect any feature. Android backups are disabled (`allowBackup="false"`), so reinstalling clears settings but not photos stored in MediaStore.
 
 ## Design
 
-- **Material 3 Expressive** via Compose Material 3 `1.5.0` : thème expressif, formes en pilule, mouvement expressif, couleurs dynamiques Material You et palette de secours mint / ambre / violet.
-- **Un seul objectif par écran.** Le viseur noir et blanc cassé reste la surface principale ; l'en-tête ne contient que les quatre commandes demandées : **paramètres, flash, minuteur, format** (`4:3`, `1:1`, `16:9`). En vidéo, l'en-tête se réduit aux paramètres et au son.
-- **Cadrage honnête.** Le format 4:3 (par défaut) et le 1:1 sont affichés entre des bandes noires, avec les commandes dans ces bandes ; le 16:9 occupe toute la largeur et laisse les commandes flotter sur un dégradé. Le cadre du viseur est calculé à partir de l'espace réellement disponible entre les barres.
-- **Zoom précis au demi-cercle.** Un appui long sur un palier de zoom ouvre un cadran en demi-cercle : arc de 180°, graduations, pouce, valeur courante et bornes min/max. Le glissement horizontal fait tourner le pouce sur l'arc selon une échelle logarithmique (plus de précision autour de 0,5×–2×). Un appui simple reste un saut direct au palier.
-- **Mini-galerie sans ambiguïté.** La vignette circulaire en bas à gauche montre la dernière photo ; elle ouvre une feuille de galerie en lecture seule, avec grille de vignettes et visionneuse plein écran. Aucun mode Atelier, aucun filtre.
-- **Typographie** : Manrope (instances statiques 400 à 800, licence OFL) pour les titres et libellés.
+- **Material 3 Expressive** through Compose Material 3 `1.5.0`: expressive theme, pill shapes, expressive motion, Material You dynamic colors and a fallback mint / amber / violet palette.
+- **One lens per screen.** The off-black viewfinder remains the main surface; the header only contains the requested controls: **settings, flash, timer, ratio** (`4:3`, `1:1`, `16:9`). In Video mode, the header shrinks to settings and audio.
+- **Honest framing.** 4:3 (default) and 1:1 are displayed between black bars with controls in those bars; 16:9 fills the width and lets controls float over a gradient. The viewfinder frame is computed from the actual space between bars.
+- **Precision zoom on a half-circle.** Long-pressing a zoom preset opens a half-circle dial: 180° arc, ticks, thumb, current value and min/max bounds. Horizontal dragging rotates the thumb along the arc on a logarithmic scale (more travel around 0.5×–2×). A simple tap still jumps directly to the preset.
+- **Unambiguous mini gallery.** The circular bottom-left thumbnail shows the latest photo and opens a read-only gallery sheet with thumbnail grid and full-screen viewer. No Studio mode, no filters.
+- **Typography**: Manrope (static 400–800 instances, OFL license) for titles and labels.
 
 ## Architecture
 
 ```
 app/src/main/java/dev/spitzerl/prisme/
-├── camera/      CameraBinder, PreviewLayout, ZoomMath : liaison CameraX, cadrage, zoom
-├── data/        PhotoStore + MediaStorePhotoStore : écriture et lecture MediaStore
-├── privacy/     PhotoProcessor, AndroidLocationSource : politique de métadonnées
+├── camera/      CameraBinder, AutoFocusRecovery, PreviewLayout, ZoomMath: CameraX binding, focus recovery, framing, zoom
+├── data/        PhotoStore + MediaStorePhotoStore: MediaStore reads and writes
+├── privacy/     PhotoProcessor, AndroidLocationSource: metadata policy
 ├── settings/    AppSettings, PhotoRatio + DataStoreSettingsRepository
-├── core/        AppContainer : graphe de dépendances manuel
-└── ui/          Compose : camera, gallery, settings, parity, theme, components
+├── core/        AppContainer: manual dependency graph
+└── ui/          Compose: camera, gallery, settings, parity, theme, components
 ```
 
-Choix structurants :
+Key choices:
 
-- **CameraX `1.7.0`** pour le viseur, `ImageCapture` et `VideoCapture` ; pas de fork de GrapheneOS Camera.
-- **Pipeline photo maîtrisé** : la capture arrive en mémoire, passe par `PhotoProcessor`, puis est écrite dans MediaStore. Le mode Strict garantit le réencodage sans EXIF ; le recadrage 1:1 est appliqué au centre après orientation.
-- **Géométrie testée** : `PreviewLayout.frame(...)` place le viseur 4:3 / 1:1 entre les barres et laisse le 16:9 déborder sous les commandes. `ZoomMath.toFraction` / `fromFraction` convertissent entre ratio et position 0..1 sur le demi-cercle.
-- **Réglages réactifs** : DataStore expose un `Flow<AppSettings>` ; les écrans se recomposent et le mode Strict force la position à `false` même si une valeur incohérente était stockée.
-- **Permissions au bon moment** : caméra sur l'écran d'accueil, micro au passage en vidéo, localisation seulement en Expert + position.
-- **Aucun DI lourd ni navigation tierce** : `AppContainer`, état d'écran Compose et `BackHandler` suffisent pour cette taille.
+- **CameraX `1.7.0`** for the viewfinder, `ImageCapture` and `VideoCapture`; no fork of GrapheneOS Camera.
+- **Controlled photo pipeline**: capture arrives in memory, goes through `PhotoProcessor`, then is written to MediaStore. Strict mode guarantees EXIF-free re-encoding; 1:1 cropping is centered after orientation.
+- **Focus and lens recovery**: tap-to-focus releases its one-shot AF lock as soon as the scan completes and keeps metering on the tapped point in continuous AF. `AutoFocusRecovery` watches Camera2 metadata to release stale locks and recover a macro-stuck ultrawide lens.
+- **Tested geometry**: `PreviewLayout.frame(...)` places the 4:3 / 1:1 viewfinder between bars and lets 16:9 extend under controls. `ZoomMath.toFraction` / `fromFraction` convert between zoom ratio and 0..1 position on the half-circle.
+- **Reactive settings**: DataStore exposes a `Flow<AppSettings>`; screens recompose and Strict mode forces location to `false` even if an inconsistent value was stored.
+- **Permissions at the right time**: camera on the home screen, microphone when switching to Video, location only in Expert mode with location enabled.
+- **No heavy DI or third-party navigation**: `AppContainer`, Compose screen state and `BackHandler` are enough for this size.
 
-## Construire et installer
+## Build and install
 
-### Prérequis
+### Requirements
 
-- JDK 21 recommandé (testé avec Temurin 21 ; le JDK 17 devrait suffire, le JDK 25 sans `javac` ne convient pas)
-- Android SDK avec :
+- JDK 21 recommended (tested with Temurin 21; JDK 17 should suffice, JDK 25 without `javac` does not work)
+- Android SDK with:
   - `platforms;android-37.1`
   - `build-tools;37.0.0`
   - `platform-tools`
-- Le SDK peut être installé depuis Android Studio ou avec `sdkmanager` :
+- The SDK can be installed from Android Studio or with `sdkmanager`:
 
 ```bash
 sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
 ```
 
-Créez `local.properties` (ignoré par Git) ou exportez `ANDROID_HOME` :
+Create `local.properties` (ignored by Git) or export `ANDROID_HOME`:
 
 ```properties
-sdk.dir=/chemin/vers/Android/Sdk
+sdk.dir=/path/to/Android/Sdk
 ```
 
-### Build debug et installation
+### Debug build and installation
 
 ```bash
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-L'APK debug utilise l'identifiant `dev.spitzerl.prisme.dev` pour cohabiter avec une version release.
+The debug APK uses application ID `dev.spitzerl.prisme.dev` so it can coexist with a release build.
 
-### Build release
+### Release build
 
 ```bash
 ./gradlew :app:assembleRelease
 ```
 
-Sans variables d'environnement, le projet produit un APK release **non signé** (`app/build/outputs/apk/release/app-release-unsigned.apk`). Pour produire l'APK signé (`app-release.apk`), fournissez la clé de release via l'environnement :
+Without environment variables, the project produces an **unsigned** release APK (`app/build/outputs/apk/release/app-release-unsigned.apk`). To produce the signed APK (`app-release.apk`), provide the release key through the environment:
 
 ```bash
-export PRISME_KEYSTORE_PATH=/chemin/vers/prisme-release.jks
+export PRISME_KEYSTORE_PATH=/path/to/prisme-release.jks
 export PRISME_KEYSTORE_PASSWORD='...'
 export PRISME_KEY_ALIAS=prisme
 export PRISME_KEY_PASSWORD='...'
 ./gradlew :app:assembleRelease
 ```
 
-Ne commitez jamais de keystore ni de mot de passe. La minification R8 et la suppression des ressources sont activées.
+Never commit a keystore or password. R8 minification and resource shrinking are enabled.
 
-### Distribution et mises à jour (GitHub Releases + dépôt F-Droid)
+### Distribution and updates (GitHub Releases + self-hosted F-Droid repo)
 
-Chaque tag `vX.Y.Z` (doit correspondre à `versionName`, avec un `versionCode` strictement croissant) déclenche `.github/workflows/release.yml`, qui :
+Every `vX.Y.Z` tag (must match `versionName`, with a strictly increasing `versionCode`) triggers `.github/workflows/release.yml`, which:
 
-1. construit l'APK release signé ;
-2. crée la release GitHub avec l'APK en pièce jointe ;
-3. publie l'APK et l'index signé dans un dépôt F-Droid auto-hébergé sur la branche `gh-pages`, servi par GitHub Pages.
+1. builds the signed release APK;
+2. creates the GitHub release with the APK attached as `Prisme-X.Y.Z.apk`;
+3. publishes the APK and signed index to a self-hosted F-Droid repository on the `gh-pages` branch, served by GitHub Pages.
 
-Configuration unique du dépôt GitHub :
+One-time GitHub repository setup:
 
-1. Générer une clé de signature pérenne (à sauvegarder, elle est obligatoire pour que les mises à jour s'installent par-dessus) :
+1. Generate a long-lived signing key (back it up; it is required for in-place updates):
    ```bash
    keytool -genkeypair -v -storetype PKCS12 -keystore prisme-release.jks \
      -alias prisme -keyalg RSA -keysize 4096 -validity 10000
    base64 -w0 prisme-release.jks
    ```
-2. Ajouter dans **Settings → Secrets and variables → Actions** :
-   - `PRISME_KEYSTORE_BASE64` : contenu base64 du keystore ;
-   - `PRISME_KEYSTORE_PASSWORD` : mot de passe du keystore ;
-   - `PRISME_KEY_ALIAS` : alias de la clé (`prisme`) ;
-   - `PRISME_KEY_PASSWORD` : mot de passe de la clé (identique au précédent avec PKCS12).
-3. Activer **Settings → Pages → Source : Deploy from a branch**, branche `gh-pages`, dossier `/ (root)`. La branche est créée au premier tag.
-4. Mettre à jour `versionCode` et `versionName` dans `app/build.gradle.kts`, puis pousser le tag :
+2. Add in **Settings → Secrets and variables → Actions**:
+   - `PRISME_KEYSTORE_BASE64`: base64 contents of the keystore;
+   - `PRISME_KEYSTORE_PASSWORD`: keystore password;
+   - `PRISME_KEY_ALIAS`: key alias (`prisme`);
+   - `PRISME_KEY_PASSWORD`: key password (same as the keystore password with PKCS12).
+3. Enable **Settings → Pages → Source: Deploy from a branch**, branch `gh-pages`, folder `/ (root)`. The branch is created by the first tag.
+4. Update `versionCode` and `versionName` in `app/build.gradle.kts`, then push the tag:
    ```bash
    git tag v0.3.1 && git push origin v0.3.1
    ```
 
-Pour recevoir les mises à jour dans F-Droid : **Paramètres → Dépôts → Ajouter un dépôt** et saisir :
+To receive updates in F-Droid: **Settings → Repositories → Add repository** and enter:
 
 ```
 https://spitzerl.github.io/prisme-camera/fdroid/repo
 ```
 
-F-Droid vérifie l'index avec la clé de signature du dépôt et propose automatiquement les versions dont le `versionCode` est supérieur. Les métadonnées affichées (description, licence, catégorie) sont dans `fdroid/metadata/dev.spitzerl.prisme.yml`. La clé utilisée pour signer l'APK sert aussi à signer l'index du dépôt : si elle change, les utilisateurs devront supprimer puis réajouter le dépôt et réinstaller l'application.
+F-Droid verifies the index with the repository signing key and automatically offers versions whose `versionCode` is higher. Displayed metadata (description, license, category) lives in `fdroid/metadata/dev.spitzerl.prisme.yml`. The key used to sign the APK also signs the repository index: if it changes, users must remove and re-add the repository and reinstall the app.
 
 ### Orion Store
 
-Prisme est compatible avec Orion Store : l'APK signé est publié dans les releases GitHub sous le nom `Prisme-X.Y.Z.apk` (APK universel unique) et les pages GitHub Pages exposent un lien direct vers l'APK. Pour l'ajouter manuellement dans Orion, utiliser l'URL du dépôt GitHub `https://github.com/spitzerl/prisme-camera` ou celle du dépôt F-Droid `https://spitzerl.github.io/prisme-camera/fdroid/repo`.
+Prisme is compatible with Orion Store: the signed APK is published in GitHub releases as `Prisme-X.Y.Z.apk` (single universal APK) and the GitHub Pages pages expose a direct link to the APK. To add it manually in Orion, use the GitHub repository URL `https://github.com/spitzerl/prisme-camera` or the F-Droid repository URL `https://spitzerl.github.io/prisme-camera/fdroid/repo`.
 
-### Installation sur GrapheneOS
+### Installing on GrapheneOS
 
-1. Installez l'APK par `adb install` ou depuis un gestionnaire de fichiers.
-2. Ouvrez Prisme et autorisez la caméra.
-3. Prisme reste une application ordinaire : l'application caméra système de GrapheneOS continue de répondre aux demandes de capture des autres applications. Pour la photographie courante, lancez Prisme depuis le tiroir d'applications ou un raccourci d'écran d'accueil.
-4. Le mode Expert et la position sont désactivés par défaut ; aucune connexion réseau n'est possible.
+1. Install the APK with `adb install` or from a file manager.
+2. Open Prisme and allow camera access.
+3. Prisme remains an ordinary app: GrapheneOS's system camera still handles capture requests from other apps. For regular photography, launch Prisme from the app drawer or a home-screen shortcut.
+4. Expert mode and location are off by default; no network connection is possible.
 
-## Tests et vérifications
+## Tests and verification
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-| Vérification | Résultat |
+| Check | Result |
 |---|---|
-| `AppSettingsTest` (6 tests : défauts 4:3, position forcée à faux en Strict, modes Expert, ratios) | ✅ |
-| `ZoomMathTest` (5 tests : bornes, aller-retour, plage Pixel 9, saturation, plage dégénérée) | ✅ |
-| `PreviewLayoutTest` (5 tests : bandes noires 4:3/1:1, 16:9, écrans courts, barres non mesurées) | ✅ |
-| `lintDebug` | ✅ aucune erreur |
+| `AppSettingsTest` (defaults, location forced off in Strict, Expert modes, ratios) | ✅ |
+| `ZoomMathTest` (bounds, round-trip, Pixel 9 range, clamping, degenerate range) | ✅ |
+| `ZoomWheelDragTest` (adaptive gain, speed, sensitivity, drag direction) | ✅ |
+| `ZoomRulerTest` (ticks, presets, major ticks, inverted range) | ✅ |
+| `PreviewLayoutTest` (4:3/1:1 black bars, 16:9, short screens, unmeasured bars) | ✅ |
+| `PhotoPrivacyTest` (strict/expert metadata processing) | ✅ |
+| `AutoFocusRecoveryTest` (stale lock release, macro recovery, cooldowns, zoom-out exemption) | ✅ |
+| `lintDebug` | ⚠️ CameraX 1.7 Camera2Interop opt-in/deprecation migration pending |
 | `assembleDebug` / `assembleRelease` | ✅ |
-| Manifeste fusionné : `INTERNET` et `ACCESS_NETWORK_STATE` absentes | ✅ vérifié avec `aapt2` |
-| Émulateur Android 16 (profil Pixel 9, API 36, caméra émulée) : viseur 4:3 avec bandes noires, 1:1, 16:9, cycle du bouton format | ✅ vérifié visuellement et par analyse des captures |
-| Émulateur : photo 1:1 en mode Strict, 1392×1392, 0 balise EXIF | ✅ vérifié (`exifread`) |
-| Émulateur : mode Expert en 4:3 conserve les EXIF (29 balises) ; en 1:1, le recadrage est réencodé sans EXIF | ✅ vérifié (`exifread`) |
-| Émulateur : appui long sur un palier → demi-cercle, glissement 1× → 2,1×, fermeture au relâchement, palier 2× mis en évidence | ✅ vérifié visuellement |
-| Émulateur : galerie en lecture seule avec 3 vignettes et visionneuse plein écran | ✅ vérifié visuellement |
-| Émulateur : mode Vidéo 16:9, enregistrement avec son, fichier MP4 créé | ✅ vérifié |
-| Vidéo : tags de conteneur (`creation_time`, etc.) présents | ✅ constaté — limite documentée, nettoyage planifié |
-| Validation matérielle Pixel 9 / GrapheneOS | ⏳ à faire |
-| Géolocalisation réelle (fix GPS) | ⏳ permission testée ; fix GPS non validé sur émulateur |
+| Merged manifest: `INTERNET` and `ACCESS_NETWORK_STATE` absent | ✅ verified with `aapt2` |
+| Android 16 emulator (Pixel 9 profile, API 36, emulated camera): 4:3 viewfinder with black bars, 1:1, 16:9, ratio button cycle | ✅ visually and via screenshot analysis |
+| Emulator: 1:1 Strict photo, 1392×1392, 0 EXIF tags | ✅ verified (`exifread`) |
+| Emulator: Expert mode at 4:3 keeps EXIF; at 1:1, crop is re-encoded without EXIF | ✅ verified (`exifread`) |
+| Emulator: long-press preset → half-circle, drag 1× → 2.1×, dismiss on release, 2× preset highlighted | ✅ visually verified |
+| Emulator: read-only gallery with 3 thumbnails and full-screen viewer | ✅ visually verified |
+| Emulator: 16:9 Video mode, recording with audio, MP4 file created | ✅ verified |
+| Video: container tags (`creation_time`, etc.) present | ✅ observed — documented limitation, scrubbing planned |
+| Pixel 9 / GrapheneOS hardware validation | ⏳ in progress |
+| Real geolocation (GPS fix) | ⏳ permission tested; GPS fix not validated on emulator |
 
-La CI GitHub Actions exécute les tests unitaires, le lint et la construction de l'APK debug à chaque pull request.
+GitHub Actions CI runs unit tests, lint and the debug APK build on every pull request.
 
-### Checklist de validation Pixel 9
+### Pixel 9 validation checklist
 
-- [x] Premier lancement : écran d'accueil, demande de permission caméra uniquement après action. *(émulateur)*
-- [x] En-tête : paramètres, flash, minuteur et format ; aucun bouton de filtre. *(émulateur)*
-- [x] Format 4:3 par défaut avec bandes noires haut et bas ; 1:1 et 16:9 sélectionnables et persistés. *(émulateur)*
-- [x] Photo 1:1 en mode Strict : carrée, sans EXIF. *(émulateur)*
-- [x] Zoom : appui simple sur un palier et appui long + glissement pour le demi-cercle. *(émulateur, plage 1×–10×)*
-- [x] Galerie : vignette de la dernière photo, grille en lecture seule, visionneuse plein écran. *(émulateur)*
-- [x] Vidéo avec son, arrêt par bouton, fichier lu par `ffprobe`. *(émulateur)*
-- [x] Thème clair/sombre/système, couleurs dynamiques, réglages sans section filtre. *(émulateur)*
-- [ ] Paliers réels 0,5× / 1× / 2×, bascule ultra-grand-angle et macro. **À confirmer sur Pixel 9** : l'émulateur n'expose qu'une plage 1×–10×.
-- [ ] Qualité des capteurs et vidéo 4K réelle. **À confirmer sur Pixel 9.**
-- [ ] Mode Expert + position : coordonnées ajoutées après autorisation. **Permission testée ; fix GPS réel à confirmer.**
-- [ ] Mode avion : parcours complet sans erreur. **À refaire sur appareil.**
-- [ ] Grande taille de police et TalkBack sur le viseur et le demi-cercle. **À refaire sur appareil.**
+- [x] First launch: home screen, camera permission requested only after user action. *(emulator)*
+- [x] Header: settings, flash, timer and ratio; no filter button. *(emulator)*
+- [x] Default 4:3 format with top and bottom black bars; 1:1 and 16:9 selectable and persisted. *(emulator)*
+- [x] 1:1 Strict photo: square, no EXIF. *(emulator)*
+- [x] Zoom: tap a preset, long-press + drag for the half-circle. *(emulator, 1×–10× range)*
+- [x] Gallery: latest photo thumbnail, read-only grid, full-screen viewer. *(emulator)*
+- [x] Video with audio, stop button, file readable by `ffprobe`. *(emulator)*
+- [x] Light/dark/system theme, dynamic colors, settings without a filter section. *(emulator)*
+- [x] Tap-to-focus: release AF lock quickly, keep metering on the tapped point in continuous AF. *(Pixel 9)*
+- [x] Physical lens detection and macro recovery hook. *(Pixel 9)*
+- [ ] Real 0.5× / 1× / 2× presets, ultrawide switch and macro lens switching back. **To confirm on Pixel 9.**
+- [ ] Sensor quality and real 4K video. **To confirm on Pixel 9.**
+- [ ] Expert mode + location: coordinates added after permission. **Permission tested; real GPS fix to confirm.**
+- [ ] Airplane mode: full flow without errors. **To redo on device.**
+- [ ] Large font size and TalkBack on viewfinder and half-circle. **To redo on device.**
 
-## Développement
+## Development
 
 ### Branches
 
-`main` est toujours publiable. Chaque changement part d'une branche courte et passe par une pull request :
+`main` is always releasable. Every change starts from a short-lived branch and goes through a pull request:
 
-| Préfixe | Usage |
+| Prefix | Usage |
 |---|---|
-| `feat/` | nouvelle fonctionnalité |
-| `fix/` | correction |
-| `docs/` | documentation |
-| `chore/` | outillage, configuration, dépendances |
-| `refactor/` | réorganisation sans changement de comportement |
-| `test/` | tests seuls |
+| `feat/` | new feature |
+| `fix/` | bug fix |
+| `docs/` | documentation only |
+| `chore/` | tooling, configuration, dependencies |
+| `refactor/` | reorganization without behavior change |
+| `test/` | tests only |
 
 ### Commits
 
-[Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) obligatoires :
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) are required:
 
 ```text
 <type>(<scope>): <description>
 ```
 
-Types : `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`, `build`, `ci`. Scopes courants : `camera`, `gallery`, `settings`, `privacy`, `ui`, `docs`, `ci`.
+Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`, `build`, `ci`. Common scopes: `camera`, `gallery`, `settings`, `privacy`, `ui`, `docs`, `ci`.
 
-Exemples : `feat(camera): add precision zoom dial`, `fix(privacy): keep strict mode on square crops`, `docs(parity): update v0.2 scope`.
+Examples: `feat(camera): add precision zoom dial`, `fix(privacy): keep strict mode on square crops`, `docs(parity): update v0.3 scope`.
 
-Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) pour le détail et la checklist de pull request.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for details and the pull request checklist.
 
-## Feuille de route
+## Roadmap
 
-| Étape | Contenu |
+| Milestone | Contents |
 |---|---|
-| **v0.1 — socle** | Caméra photo/vidéo, confidentialité, réglages, Material 3 Expressive |
-| **v0.2 — viseur simplifié** | Filtres et atelier retirés, formats 4:3 / 1:1 / 16:9 avec bandes noires, zoom précis au demi-cercle, galerie en lecture seule |
-| **v0.3 — Pixel 9** | Validation matérielle, HDR multi-images, mode Nuit via extension ou pipeline propre, nettoyage des métadonnées vidéo par remuxage |
-| **Plus tard** | RAW/DNG, photo 50 Mpx, 4K60, portrait local, zoom computationnel 2×–8×, autres Pixel par paliers |
+| **v0.1 — foundation** | Photo/video camera, privacy, settings, Material 3 Expressive |
+| **v0.2 — simplified viewfinder** | Filters and studio removed, 4:3 / 1:1 / 16:9 formats with black bars, precision zoom half-circle, read-only gallery |
+| **v0.3 — Pixel 9** | Hardware validation, focus/lens recovery, stabilization tuning, Night mode via extension or dedicated pipeline, video metadata scrubbing through remuxing |
+| **Later** | RAW/DNG, 50 MP photos, 4K60, local portrait mode, 2×–8× computational zoom, other Pixel devices in tiers |
 
-Les fonctions computationnelles sont des objectifs, pas des engagements de date. Le registre détaillé, avec statut et justification pour chaque fonction, est dans [`docs/PARITY.md`](docs/PARITY.md).
+Computational features are goals, not date commitments. The detailed register with status and rationale for each feature is in [`docs/PARITY.md`](docs/PARITY.md).
 
-## Licence et crédits
+## License and credits
 
-- **Code** : [GPL-3.0-or-later](LICENSE).
-- **Police Manrope** : © The Manrope Project Authors, SIL Open Font License 1.1 — voir [`licenses/OFL-Manrope.txt`](licenses/OFL-Manrope.txt).
-- **AndroidX, CameraX, Material Components, Media3** : Apache License 2.0.
-- **Material Icons** : Apache License 2.0.
-- Prisme n'utilise aucun code, modèle, asset ou marque de Pixel Camera / Google Camera. Les noms Google, Pixel, Pixel Camera, GrapheneOS et Material sont cités à titre descriptif.
+- **Code**: [GPL-3.0-or-later](LICENSE).
+- **Manrope font**: © The Manrope Project Authors, SIL Open Font License 1.1 — see [`licenses/OFL-Manrope.txt`](licenses/OFL-Manrope.txt).
+- **AndroidX, CameraX, Material Components, Media3**: Apache License 2.0.
+- **Material Icons**: Apache License 2.0.
+- Prisme uses no code, model, asset or trademark from Pixel Camera / Google Camera. Google, Pixel, Pixel Camera, GrapheneOS and Material names are used descriptively.

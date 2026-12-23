@@ -6,16 +6,15 @@ Repo: https://github.com/spitzerl/prisme-camera
 
 AutoName: Prisme
 
-Summary: La photo, sans traces
+Summary: Photos without traces
 
 Description: |
-  Caméra Android privée, pensée d'abord pour le Google Pixel 9 sous
-  GrapheneOS, avec une interface Material 3 Expressive volontairement
-  simple.
+  Privacy-first Android camera, designed first for the Google Pixel 9 on
+  GrapheneOS, with a deliberately simple Material 3 Expressive interface.
 
-  Prisme n'utilise aucune connexion réseau : le mode Strict réencode les
-  photos sans EXIF, GPS, XMP ni miniature, et la position n'est ajoutée
-  qu'en mode Expert après autorisation explicite.
+  Prisme uses no network connection: Strict mode re-encodes photos without
+  EXIF, GPS, XMP or thumbnails, and location is only added in Expert mode
+  after explicit permission.
 
-  Ce dépôt F-Droid est un dépôt auto-hébergé, construit et signé par
-  l'auteur à partir des sources publiques.
+  This F-Droid repository is self-hosted, built and signed by the author
+  from the public sources.

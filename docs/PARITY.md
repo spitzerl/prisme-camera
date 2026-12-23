@@ -1,143 +1,144 @@
-# Registre de parité — Prisme et Pixel Camera (Pixel 9)
+# Parity register — Prisme and Pixel Camera (Pixel 9)
 
-Ce registre décrit ce que Prisme prend en charge, prévoit ou exclut par rapport à Pixel Camera sur Google Pixel 9. Il sert de référence pour l'interface, la documentation et les décisions de périmètre.
+This register describes what Prisme supports, plans or excludes compared with Pixel Camera on Google Pixel 9. It serves as a reference for the interface, documentation and scope decisions.
 
-- **Prisme** : version 0.3.1 (`dev.spitzerl.prisme`), en développement.
-- **Appareil de référence** : Google Pixel 9, unique appareil Tier 1 visé par la v1. Les autres Pixel sont prévus plus tard et ne sont pas couverts par ce registre.
-- **Comparaison** : Pixel Camera tel qu'il fonctionne généralement sur Pixel 9. Le comportement exact varie selon la version de Pixel Camera, la version d'Android/GrapheneOS et les réglages ; les descriptions ci-dessous sont indicatives et non contractuelles.
+- **Prisme**: version 0.3.1 (`dev.spitzerl.prisme`), in development.
+- **Reference device**: Google Pixel 9, the only Tier 1 device targeted for v1. Other Pixel devices are planned later and are not covered by this register.
+- **Comparison**: Pixel Camera as it generally works on Pixel 9. Exact behavior varies with the Pixel Camera version, Android/GrapheneOS version and settings; the descriptions below are indicative and not contractual.
 
-## Statuts
+## Statuses
 
-| Statut | Signification |
+| Status | Meaning |
 |---|---|
-| **Implémenté en v0.2** | Présent dans le code de la v0.2 et couvert par le build, les tests unitaires et les vérifications émulateur disponibles. La validation matérielle sur Pixel 9 sous GrapheneOS reste à effectuer. |
-| **Planifié** | Envisagé après la v0.2, sans engagement de date ni de livraison. |
-| **Non prévu** | Hors du périmètre du projet. |
-| **Dépend de l'OS** | Ne dépend pas uniquement de Prisme : le comportement est fixé par Android/GrapheneOS, l'application photo par défaut ou le matériel. |
+| **Implemented in v0.2** | Present in the v0.2+ code and covered by the build, unit tests and available emulator/device checks. Full hardware validation on Pixel 9 under GrapheneOS remains ongoing for some items. |
+| **Planned** | Considered after v0.2, with no date or delivery commitment. |
+| **Not planned** | Out of project scope. |
+| **Depends on OS** | Not controlled solely by Prisme: behavior is defined by Android/GrapheneOS, the default camera app or hardware. |
 
-## Principes de périmètre
+## Scope principles
 
-- **Un réglage n'est exposé que s'il produit un effet réel.** Aucune option factice, aucune entrée « à venir » dans l'interface. Une fonction au statut `Planifié` n'apparaît pas dans les réglages tant qu'elle n'est pas opérationnelle.
-- **Pas de réseau, pas de Play Services, pas d'analytics, pas de compte.** L'application ne déclare ni `INTERNET` ni `ACCESS_NETWORK_STATE`.
-- **Pixel 9 d'abord.** Capteurs concernés : grand-angle 50 MP, ultra grand-angle 48 MP avec mise au point macro, avant 10,5 MP. Le Pixel 9 n'a pas de téléobjectif.
-- **Zoom.** Paliers de qualité optique 0,5x (ultra grand-angle), 1x (grand-angle) et 2x (recadrage du capteur principal). Pixel Camera va au-delà avec le Super Res Zoom. **Prisme n'implémente pas le Super Res Zoom et ne revendique pas de qualité équivalente au-delà de 2x.**
-- **Périmètre v0.2 volontairement réduit.** Les filtres, l'atelier de retouche et le Photo Picker ont été retirés. La galerie est en lecture seule.
-- **Fonctions Google, cloud ou compte hors périmètre.** Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens et la sauvegarde cloud sont explicitement exclus.
-- **Raccourcis système.** Le double-appui sur le bouton d'alimentation, le raccourci de l'écran de verrouillage et les intents de capture média dépendent de l'OS : un APK tiers ne peut pas se les approprier.
+- **A setting is only exposed when it has a real effect.** No dummy option, no “coming soon” entry in the interface. A `Planned` feature does not appear in settings until it works.
+- **No network, no Play Services, no analytics, no account.** The app declares neither `INTERNET` nor `ACCESS_NETWORK_STATE`.
+- **Pixel 9 first.** Relevant sensors: 50 MP wide, 48 MP ultrawide with macro focus, 10.5 MP front. Pixel 9 has no telephoto lens.
+- **Zoom.** Optical quality tiers: 0.5× (ultrawide), 1× (wide) and 2× (crop from the main sensor). Pixel Camera goes further with Super Res Zoom. **Prisme does not implement Super Res Zoom and does not claim equivalent quality beyond 2×.**
+- **Deliberately reduced v0.2 scope.** Filters, the editing studio and the Photo Picker were removed. The gallery is read-only.
+- **Google, cloud or account features out of scope.** Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens and cloud backup are explicitly excluded.
+- **System shortcuts.** Double-press on the power button, the lock-screen shortcut and media capture intents depend on the OS: a third-party APK cannot claim them.
 
 ## Photo
 
-| Réglage / fonction | Pixel Camera (Pixel 9) | Prisme | Note |
+| Setting / feature | Pixel Camera (Pixel 9) | Prisme | Note |
 |---|---|---|---|
-| Prise de photo | Prise de vue principale avec traitement automatique (fusion multi-images, HDR+). | Implémenté en v0.2 | Capture via CameraX. Pas de fusion multi-images ni de HDR computationnel. |
-| Format 4:3 | Format par défaut, pleine résolution du capteur. | Implémenté en v0.2 | Viseur 3:4 entouré de bandes noires haut et bas, commandes dans les bandes. Photo 4:3. |
-| Format 1:1 | Recadrage carré selon la version. | Implémenté en v0.2 | Viseur carré centré avec bandes noires. La photo est recadrée au centre après orientation. En mode Expert, ce recadrage impose un réencodage sans EXIF. |
-| Format 16:9 | Format vidéo/cinéma. | Implémenté en v0.2 | Viseur 9:16 pleine largeur ; les commandes recouvrent le bas de l'image sur un dégradé. Photo 16:9. |
-| Mise au point au toucher | Oui. | Implémenté en v0.2 | AF/AE/AWB sur le point touché, avec anneau visuel. |
-| Paliers de zoom 0,5x / 1x / 2x (+ 5x numérique) | 0,5x (ultra grand-angle 48 MP), 1x (grand-angle 50 MP), 2x (qualité optique par recadrage du grand-angle, pas de téléobjectif). | Implémenté en v0.2 | Paliers logiques CameraX selon la plage exposée, plus pincement. |
-| Réglage précis du zoom | Curseur/arc de zoom de Pixel Camera. | Implémenté en v0.2 | Appui long sur un palier puis glissement horizontal : demi-cercle gradué, échelle logarithmique, valeur courante, bornes min/max. |
-| Super Res Zoom (au-delà de 2x, jusqu'à 8x) | Zoom numérique assisté par calcul, jusqu'à 8x selon la version et les conditions. | Non prévu | Algorithme propriétaire ; Prisme ne l'implémente pas et ne promet pas de qualité équivalente au-delà de 2x. |
-| HDR+ / HDR automatique | Fusion multi-images pour étendre la plage dynamique. | Planifié | Fonction computationnelle avancée ; roadmap non garantie. |
-| Mode Nuit (Night Sight) | Expositions longues et fusion pour les scènes sombres. | Planifié | Roadmap non garantie. Dépend de l'extension Nuit fournie sur Pixel et de sa validation sur GrapheneOS. |
-| RAW / DNG | Capture RAW ou JPEG+RAW selon les réglages avancés et la version. | Planifié | Roadmap non garantie. Un DNG contient des métadonnées riches : politique dédiée requise avant prise en charge. |
-| Ultra HDR | JPEG HDR avec gain map sur les versions récentes. | Planifié | Roadmap non garantie. Les métadonnées techniques du gain map devront être conservées même en mode strict. |
-| Mode 50 MP | Capture pleine résolution 50 MP sur le grand-angle, selon version et réglages. | Planifié | Roadmap non garantie. |
-| Mode Portrait | Flou d'arrière-plan et traitements associés. | Planifié | Roadmap non garantie. |
-| Panorama | Guidage de balayage et assemblage. | Planifié | Roadmap non garantie. |
-| Photo animée (Motion Photo) | Enregistre un court instant autour de la photo, exploité notamment par Google Photos. | Non prévu | Format et lecture liés à l'écosystème Google. |
-| Mise au point proche (macro) | Mise au point rapprochée permise par l'ultra grand-angle à mise au point macro, avec bascule automatique généralement. | Dépend de l'OS | Pas de mode Macro dédié : CameraX utilise l'objectif logique arrière et le HAL choisit l'ultra grand-angle à mise au point proche quand l'appareil le propose (Pixels notamment). Sur un appareil sans capteur macro, la bascule n'a simplement pas lieu. |
-| Flash | Flash automatique, activé ou désactivé. | Implémenté en v0.2 | Commande du flash pour la photo, dans l'en-tête du viseur. |
-| Minuteur | Retardateur avant déclenchement. | Implémenté en v0.2 | 3 s ou 10 s, dans l'en-tête du viseur. |
-| Grille | Grille de composition affichable dans le viseur. | Implémenté en v0.2 | Repères des tiers dans le cadre de l'image. |
+| Photo capture | Main capture with automatic processing (multi-frame fusion, HDR+). | Implemented in v0.2 | CameraX capture. No multi-frame fusion or computational HDR. |
+| 4:3 format | Default format, full sensor resolution. | Implemented in v0.2 | 3:4 viewfinder between top and bottom black bars, controls in the bars. 4:3 photo. |
+| 1:1 format | Square crop depending on version. | Implemented in v0.2 | Centered square viewfinder with black bars. Photo is center-cropped after orientation. In Expert mode, cropping requires re-encoding without EXIF. |
+| 16:9 format | Video/cinema format. | Implemented in v0.2 | 9:16 viewfinder full width; controls overlay the bottom of the image on a gradient. 16:9 photo. |
+| Tap-to-focus | Yes. | Implemented in v0.2 | AF/AE/AWB on the tapped point, with a visual ring. The tapped point stays the metering region while continuous AF remains active. |
+| Zoom presets 0.5× / 1× / 2× (+ 5× digital) | 0.5× (48 MP ultrawide), 1× (50 MP wide), 2× (optical quality from main sensor crop, no telephoto). | Implemented in v0.2 | CameraX logical presets according to the exposed range, plus pinch-to-zoom. |
+| Precision zoom adjustment | Pixel Camera zoom slider/arc. | Implemented in v0.2 | Long-press a preset and drag horizontally: graduated half-circle dial, logarithmic scale, current value, min/max bounds. Drag direction is inverted relative to finger travel. |
+| Super Res Zoom (beyond 2×, up to 8×) | Computational digital zoom, up to 8× depending on version and conditions. | Not planned | Proprietary algorithm; Prisme does not implement it and does not claim equivalent quality beyond 2×. |
+| HDR+ / auto HDR | Multi-frame fusion to extend dynamic range. | Planned | Advanced computational feature; roadmap not guaranteed. |
+| Night mode (Night Sight) | Long exposures and fusion for dark scenes. | Planned | Roadmap not guaranteed. Depends on the Night extension provided on Pixel and its validation on GrapheneOS. Current Night mode only uses available low-light boost and exposure compensation. |
+| RAW / DNG | RAW or JPEG+RAW capture depending on advanced settings and version. | Planned | Roadmap not guaranteed. A DNG contains rich metadata: a dedicated policy is required before support. |
+| Ultra HDR | HDR JPEG with gain map on recent versions. | Planned | Roadmap not guaranteed. Gain-map technical metadata must be preserved even in Strict mode. |
+| 50 MP mode | Full 50 MP capture on the wide lens, depending on version and settings. | Planned | Roadmap not guaranteed. |
+| Portrait mode | Background blur and related processing. | Planned | Roadmap not guaranteed. |
+| Panorama | Panning guidance and stitching. | Planned | Roadmap not guaranteed. |
+| Motion Photo | Records a short moment around the photo, used notably by Google Photos. | Not planned | Format and playback tied to the Google ecosystem. |
+| Macro focus | Close focus through the macro-capable ultrawide lens, usually with automatic switching. | Depends on OS | No dedicated Macro mode: CameraX uses the logical back camera and the HAL chooses the ultrawide lens at close range when the device supports it (Pixels in particular). Prisme monitors Camera2 metadata to recover a macro-stuck lens. On a device without a macro sensor, switching simply does not happen. |
+| Flash | Automatic, on or off flash. | Implemented in v0.2 | Photo flash control in the viewfinder header; screen flash on the front camera. |
+| Timer | Countdown before capture. | Implemented in v0.2 | 3 s or 10 s, in the viewfinder header. |
+| Grid | Displayable composition grid in the viewfinder. | Implemented in v0.2 | Rule-of-thirds guides in the image frame. |
+| Stabilization | Automatic preview/video stabilization depending on version. | Implemented in v0.3 | Electronic stabilization only active in Video mode; optical stabilization follows the app setting. Preview EIS is disabled in photo mode to keep zoom/pan responsive. |
 
-## Vidéo
+## Video
 
-| Réglage / fonction | Pixel Camera (Pixel 9) | Prisme | Note |
+| Setting / feature | Pixel Camera (Pixel 9) | Prisme | Note |
 |---|---|---|---|
-| Enregistrement vidéo | Capture vidéo avec stabilisation et traitement automatiques selon la version. | Implémenté en v0.2 | Capture CameraX en Full HD ou 4K (cadence standard), viseur 16:9. **La suppression des métadonnées vidéo n'est pas implémentée.** |
-| Vidéo avec son | Enregistre l'audio avec la vidéo. | Implémenté en v0.2 | La permission `RECORD_AUDIO` n'est demandée que pour une vidéo avec son ; bouton micro dans l'en-tête. |
-| Zoom vidéo | Paliers et pincement pendant l'enregistrement. | Implémenté en v0.2 | Paliers et réglage précis disponibles avant et pendant l'enregistrement ; pas de Super Res Zoom. |
-| 4K à 60 i/s | Option 4K 60 i/s selon version et réglages. | Planifié | Roadmap non garantie. |
-| Ralenti | Modes ralenti à cadence élevée selon la version. | Planifié | Roadmap non garantie. |
-| Vidéo basse lumière (Night Sight vidéo) | Traitement basse lumière en vidéo sur les versions récentes, selon le modèle. | Planifié | Roadmap non garantie. |
+| Video recording | Video capture with automatic stabilization and processing depending on version. | Implemented in v0.2 | CameraX capture in Full HD or 4K (standard frame rate), 16:9 viewfinder. **Video metadata scrubbing is not implemented.** |
+| Video with sound | Records audio with video. | Implemented in v0.2 | `RECORD_AUDIO` permission is only requested for video with sound; microphone button in the header. |
+| Video zoom | Presets and pinch during recording. | Implemented in v0.2 | Presets and precision adjustment available before and during recording; no Super Res Zoom. |
+| 4K at 60 fps | 4K 60 fps option depending on version and settings. | Planned | Roadmap not guaranteed. |
+| Slow motion | High-frame-rate slow-motion modes depending on version. | Planned | Roadmap not guaranteed. |
+| Low-light video (Night Sight video) | Low-light video processing on recent versions, depending on model. | Planned | Roadmap not guaranteed. |
 
-## Galerie
+## Gallery
 
-| Fonction | Pixel Camera / Google Photos | Prisme | Note |
+| Feature | Pixel Camera / Google Photos | Prisme | Note |
 |---|---|---|---|
-| Accès à la dernière photo | Vignette en bas du viseur ouvrant la galerie. | Implémenté en v0.2 | Vignette circulaire en bas à gauche ; icône si aucune photo. |
-| Mini-galerie des photos prises | Galerie complète Google Photos. | Implémenté en v0.2 | Feuille « Galerie » en lecture seule : grille de vignettes des photos créées par Prisme, visionneuse plein écran au toucher. |
-| Retouche et filtres | Nombreuses retouches Google Photos. | Non prévu | Retirés en v0.2 pour garder une caméra simple. |
-| Partage intégré | Partage vers les applications et le cloud. | Non prévu | Prisme reste local ; aucun partage intégré. |
-| Photos des installations précédentes | Bibliothèque persistante. | Dépend de l'OS | Sans permission de bibliothèque média, la galerie ne voit que les fichiers créés par l'installation courante. Les fichiers restent dans `Pictures/Prisme`. |
+| Latest photo access | Thumbnail at the bottom of the viewfinder opening the gallery. | Implemented in v0.2 | Circular bottom-left thumbnail; icon when there are no photos. |
+| Mini-gallery of taken photos | Full Google Photos gallery. | Implemented in v0.2 | Read-only “Gallery” sheet: thumbnail grid of photos created by Prisme, full-screen viewer on tap. |
+| Editing and filters | Many Google Photos edits. | Not planned | Removed in v0.2 to keep the camera simple. |
+| Built-in sharing | Sharing to apps and the cloud. | Not planned | Prisme stays local; no built-in sharing. |
+| Photos from previous installations | Persistent library. | Depends on OS | Without media library permission, the gallery only sees files created by the current installation. Files remain in `Pictures/Prisme`. |
 
-## Confidentialité
+## Privacy
 
-| Réglage / fonction | Pixel Camera (Pixel 9) | Prisme | Note |
+| Setting / feature | Pixel Camera (Pixel 9) | Prisme | Note |
 |---|---|---|---|
-| Réseau (`INTERNET`) | Pixel Camera appartient à l'écosystème Google ; certaines fonctions passent par le réseau. | Implémenté en v0.2 | Aucune permission `INTERNET` ni `ACCESS_NETWORK_STATE` déclarée. |
-| Compte, Play Services, analytics | Intégré à l'écosystème Google. | Implémenté en v0.2 | Aucun compte, aucun Play Services, aucun analytics. |
-| Mode de métadonnées strict (défaut) | Conserve des métadonnées photo riches ; ajoute la position si la géolocalisation est active. | Implémenté en v0.2 | La photo est décodée, orientée, recadrée si besoin, puis réencodée sans EXIF, GPS, XMP, commentaire ni miniature ; l'orientation est intégrée aux pixels. |
-| Mode expert (métadonnées conservées) | Pas d'équivalent direct. | Implémenté en v0.2 | Opt-in explicite. En 4:3 ou 16:9, le JPEG brut de la caméra est conservé (EXIF techniques potentiellement sensibles). En 1:1, le recadrage réencode la photo sans EXIF. |
-| Géolocalisation des photos | Ajoute la position si la permission est accordée et l'option activée. | Implémenté en v0.2 | Uniquement en mode expert **et** avec l'option position activée ; permissions demandées à ce moment-là. Position récente ou point unique à la capture (délai maximal 2,5 s), sans suivi continu. Validation GPS réelle à faire sur Pixel 9. |
-| Suppression des métadonnées vidéo | Pas de suppression à l'export à notre connaissance. | Planifié | **Non implémenté en v0.2** : les vidéos peuvent conserver date, logiciel, paramètres d'encodage, etc. |
-| Métadonnées techniques DNG / Ultra HDR | DNG et Ultra HDR conservent les métadonnées nécessaires au rendu. | Planifié | Non pris en charge en v0.2. |
-| Sauvegarde cloud | Sauvegarde possible via Google Photos. | Non prévu | Prisme écrit uniquement en local (MediaStore) ; sauvegarde Android désactivée (`allowBackup="false"`). |
+| Network (`INTERNET`) | Pixel Camera belongs to the Google ecosystem; some features go through the network. | Implemented in v0.2 | No `INTERNET` or `ACCESS_NETWORK_STATE` permission declared. |
+| Account, Play Services, analytics | Integrated into the Google ecosystem. | Implemented in v0.2 | No account, no Play Services, no analytics. |
+| Strict metadata mode (default) | Keeps rich photo metadata; adds location when geolocation is active. | Implemented in v0.2 | Photo is decoded, oriented, cropped if needed, then re-encoded without EXIF, GPS, XMP, comment or thumbnail; orientation is baked into pixels. |
+| Expert mode (metadata kept) | No direct equivalent. | Implemented in v0.2 | Explicit opt-in. At 4:3 or 16:9, the raw camera JPEG is kept (potentially sensitive technical EXIF). At 1:1, cropping re-encodes the photo without EXIF. |
+| Photo geolocation | Adds location if permission is granted and the option enabled. | Implemented in v0.2 | Only in Expert mode **and** with the location option enabled; permissions requested at that point. Recent location or single fix at capture (2.5 s timeout), without continuous tracking. Real GPS validation still to do on Pixel 9. |
+| Video metadata scrubbing | No export scrubbing to our knowledge. | Planned | **Not implemented yet**: videos may keep date, software, encoding parameters, etc. |
+| DNG / Ultra HDR technical metadata | DNG and Ultra HDR keep metadata required for rendering. | Planned | Not supported yet. |
+| Cloud backup | Backup possible through Google Photos. | Not planned | Prisme writes locally only (MediaStore); Android backup disabled (`allowBackup="false"`). |
 
-## Interface et raccourcis
+## Interface and shortcuts
 
-| Réglage / fonction | Pixel Camera (Pixel 9) | Prisme | Note |
+| Setting / feature | Pixel Camera (Pixel 9) | Prisme | Note |
 |---|---|---|---|
-| Interface Material 3 Expressive | Interface de l'appareil photo Pixel, cohérente avec Android/Material You. | Implémenté en v0.2 | Thème Material 3 Expressive, couleurs dynamiques, en-tête limité à paramètres, flash, minuteur et format ; modes `Photo · Vidéo`. Interface en français, portrait fixe. |
-| Réglages de l'application | Réglages photo et vidéo intégrés à Pixel Camera. | Implémenté en v0.2 | Format photo, grille, minuteur, flash, son de l'obturateur, qualité vidéo, son vidéo, métadonnées, position, apparence. Aucun réglage sans effet. |
-| Double-appui sur le bouton d'alimentation | Raccourci système vers l'application photo par défaut. | Dépend de l'OS | Un APK tiers ne peut pas installer ce raccourci lui-même. |
-| Raccourci caméra de l'écran de verrouillage | Ouvre l'application photo depuis l'écran de verrouillage, selon l'OS. | Dépend de l'OS | Dépend du système et de l'application photo par défaut. |
-| Intents de capture média (`ACTION_IMAGE_CAPTURE`, `ACTION_VIDEO_CAPTURE`) | Application photo système ciblée par défaut par les applications tierces. | Dépend de l'OS | Prisme ne déclare pas ces intents ; le comportement dépend de l'OS. |
+| Material 3 Expressive interface | Pixel Camera UI, consistent with Android/Material You. | Implemented in v0.2 | Material 3 Expressive theme, dynamic colors, header limited to settings, flash, timer and format; `Photo · Video` modes. French UI, portrait locked. |
+| App settings | Photo and video settings built into Pixel Camera. | Implemented in v0.2 | Photo format, grid, timer, flash, shutter sound, video quality, video sound, metadata, location, appearance, stabilization. No setting without effect. |
+| Double-press on power button | System shortcut to the default camera app. | Depends on OS | A third-party APK cannot install this shortcut itself. |
+| Lock-screen camera shortcut | Opens the camera app from the lock screen, depending on OS. | Depends on OS | Depends on the system and default camera app. |
+| Media capture intents (`ACTION_IMAGE_CAPTURE`, `ACTION_VIDEO_CAPTURE`) | System camera app targeted by default by third-party apps. | Depends on OS | Prisme does not declare these intents; behavior depends on OS. |
 
-## Fonctions hors périmètre
+## Out-of-scope features
 
-Les fonctions suivantes sont **non prévues**. Elles reposent sur des services, comptes, modèles propriétaires ou traitements Google, ou sont hors de portée d'une application locale sans réseau ni Play Services.
+The following features are **not planned**. They rely on Google services, accounts, proprietary models or processing, or are out of reach for a local app with no network or Play Services.
 
-| Fonction | Pixel Camera (Pixel 9) | Prisme | Note |
+| Feature | Pixel Camera (Pixel 9) | Prisme | Note |
 |---|---|---|---|
-| Add Me | Insère le photographe dans une photo de groupe à partir de plusieurs prises de vue. | Non prévu | Fonction Google/cloud. |
-| Best Take | Compose une photo à partir d'une rafale en choisissant les expressions. | Non prévu | Écosystème Google Photos et compte. |
-| Magic Editor | Retouche générative dans Google Photos. | Non prévu | Fonction Google propriétaire. |
-| Video Boost | Traitement vidéo dans le cloud. | Non prévu | Nécessite un compte Google et le cloud. |
-| Zoom Enhance | Amélioration du zoom par IA générative dans Google Photos. | Non prévu | Fonction Google propriétaire. |
-| Frequent Faces | Mémorise les visages fréquents pour améliorer les suggestions. | Non prévu | Reconnaissance faciale et profil Google. |
-| Google Lens | Recherche visuelle, traduction, reconnaissance de texte via Google. | Non prévu | Service Google. |
-| Sauvegarde cloud (Google Photos) | Sauvegarde des photos et vidéos sur un compte Google. | Non prévu | Voir aussi Confidentialité. |
-| Filtres et retouche intégrés | Retouches via Google Photos ou une application tierce. | Non prévu | Retirés en v0.2. |
+| Add Me | Inserts the photographer into a group photo from multiple shots. | Not planned | Google/cloud feature. |
+| Best Take | Builds a photo from a burst by choosing expressions. | Not planned | Google Photos ecosystem and account. |
+| Magic Editor | Generative editing in Google Photos. | Not planned | Proprietary Google feature. |
+| Video Boost | Cloud video processing. | Not planned | Requires a Google account and cloud. |
+| Zoom Enhance | Generative AI zoom enhancement in Google Photos. | Not planned | Proprietary Google feature. |
+| Frequent Faces | Remembers frequent faces to improve suggestions. | Not planned | Face recognition and Google profile. |
+| Google Lens | Visual search, translation, text recognition through Google. | Not planned | Google service. |
+| Cloud backup (Google Photos) | Backs up photos and videos to a Google account. | Not planned | See Privacy. |
+| Built-in filters and editing | Edits through Google Photos or a third-party app. | Not planned | Removed in v0.2. |
 
-## Comment maintenir ce registre
+## Maintaining this register
 
-### Version de référence à figer
+### Reference versions to freeze
 
-| Élément | Référence |
+| Item | Reference |
 |---|---|
 | Prisme | 0.3.1, `versionCode` 4, `dev.spitzerl.prisme` |
-| Appareil | Google Pixel 9 |
-| OS | À valider : GrapheneOS sur Pixel 9 — build à renseigner |
-| Pixel Camera | version installée sur l'appareil de référence — à renseigner |
-| Date du relevé | à renseigner à la validation matérielle de la v0.2 |
+| Device | Google Pixel 9 |
+| OS | To fill in: GrapheneOS on Pixel 9 — build to record |
+| Pixel Camera | Version installed on the reference device — to record |
+| Register date | To fill in at hardware validation |
 
-Tant que la v0.2 n'est pas validée sur un Pixel 9 réel, les champs « à renseigner » restent vides : ne pas inventer de numéro de version. La version figée servira de référence à toutes les comparaisons jusqu'à la prochaine mise à jour du registre.
+Until full validation on a real Pixel 9 is complete, “to record” fields stay empty: do not invent a version number. The frozen version will be the reference for all comparisons until the next register update.
 
-### Règles de mise à jour
+### Update rules
 
-- Décrire l'état du code fusionné sur `main` pour la version indiquée, jamais une intention.
-- Le statut « Implémenté en v0.2 » décrit le code fusionné et testé sur les environnements de développement (tests JVM, lint, émulateur). La mention « Validé Pixel 9 » ne s'ajoute qu'après un test sur Pixel 9 sous GrapheneOS avec la build figée.
-- Une fonction non implémentée reste `Planifié`, `Non prévu` ou `Dépend de l'OS`.
-- Toute modification de permission, de métadonnées ou de stockage met à jour `docs/PRIVACY.md` dans la même PR.
-- À chaque nouvelle version de Pixel Camera ou de GrapheneOS, et à chaque release de Prisme, relire les lignes `Planifié` sans les promouvoir sans décision explicite.
+- Describe the state of code merged on `main` for the stated version, never an intention.
+- The “Implemented in v0.2” status describes merged code tested in development environments (JVM tests, lint, emulator/device checks). “Validated on Pixel 9” is only added after a test on Pixel 9 under GrapheneOS with the frozen build.
+- An unimplemented feature stays `Planned`, `Not planned` or `Depends on OS`.
+- Any change to permissions, metadata or storage updates `docs/PRIVACY.md` in the same PR.
+- For each new Pixel Camera or GrapheneOS version, and each Prisme release, re-read `Planned` rows without promoting them without an explicit decision.
 
-### Checklist de pull request
+### Pull request checklist
 
-- [ ] Les lignes ajoutées, modifiées ou supprimées ont un statut exact.
-- [ ] Toute nouvelle ligne « Implémenté » est réellement couverte par le code et les tests ; la validation Pixel 9 est suivie séparément.
-- [ ] Aucun réglage sans effet n'est exposé ; aucune fonction `Planifié` n'apparaît comme disponible dans l'interface.
-- [ ] Aucune revendication de Super Res Zoom ni de parité avec une fonction Google/cloud.
-- [ ] Les limites de confidentialité connues (notamment les métadonnées vidéo et le réencodage 1:1 en mode Expert) sont toujours mentionnées.
-- [ ] `docs/PRIVACY.md` est à jour si les permissions, les métadonnées, le stockage ou les flux de données changent.
-- [ ] La version de référence et la date du relevé sont mises à jour si Pixel Camera ou GrapheneOS a changé.
+- [ ] Added, changed or removed rows have an exact status.
+- [ ] Every new “Implemented” row is actually covered by code and tests; Pixel 9 validation is tracked separately.
+- [ ] No setting without effect is exposed; no `Planned` feature appears as available in the UI.
+- [ ] No Super Res Zoom or Google/cloud parity claim.
+- [ ] Known privacy limitations (notably video metadata and 1:1 re-encoding in Expert mode) are always mentioned.
+- [ ] `docs/PRIVACY.md` is up to date if permissions, metadata, storage or data flows change.
+- [ ] The reference version and register date are updated if Pixel Camera or GrapheneOS changed.
