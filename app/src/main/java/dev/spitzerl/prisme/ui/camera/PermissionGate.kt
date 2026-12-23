@@ -1,5 +1,6 @@
 package dev.spitzerl.prisme.ui.camera
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,12 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.spitzerl.prisme.R
-import dev.spitzerl.prisme.ui.components.PrismeMark
 import dev.spitzerl.prisme.ui.theme.Ink
 
 private val GateMint = Color(0xFF9BE8C4)
@@ -71,11 +72,15 @@ internal fun PermissionGate(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(76.dp)
-                        .background(Color.White.copy(alpha = 0.06f), CircleShape),
+                        .size(88.dp)
+                        .background(Ink, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PrismeMark(modifier = Modifier.size(48.dp), tint = GateMint)
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.size(88.dp),
+                    )
                 }
                 Spacer(Modifier.width(16.dp))
                 Column {

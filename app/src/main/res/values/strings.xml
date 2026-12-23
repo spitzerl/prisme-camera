@@ -105,7 +105,7 @@
     <string name="folder_video_chosen">Dossier des vidéos mis à jour</string>
     <string name="folders_reset_done">Dossiers réinitialisés</string>
     <string name="app_icon_prism">Prisme</string>
-    <string name="app_icon_camera">Caméra</string>
+    <string name="app_icon_camera">Caméra système</string>
     <string name="setting_ratio_title">Format photo</string>
     <string name="setting_ratio_desc">Cadrage du viseur et de la photo : 4:3, 1:1 ou 16:9</string>
     <string name="setting_grid_title">Grille</string>

@@ -1,37 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Rainbow camera foreground, safe inside the adaptive icon safe zone. -->
+    <group>
+        <clip-path android:pathData="M 220,148 L 198.04,172 L 160,172 C 146.8,172 136,182.8 136,196 L 136,340 C 136,353.2 146.8,364 160,364 L 352,364 C 365.2,364 376,353.2 376,340 L 376,196 C 376,182.8 365.2,172 352,172 L 313.96,172 L 292,148 L 220,148 Z" />
+        <group
+            android:pivotX="256"
+            android:pivotY="268"
+            android:rotation="-32">
+            <path android:fillColor="#FF4D8D" android:pathData="M-260,113 L860,113 L860,175 L-260,175 Z"/>
+                <path android:fillColor="#FF9F1C" android:pathData="M-260,175 L860,175 L860,237 L-260,237 Z"/>
+                <path android:fillColor="#FFE84D" android:pathData="M-260,237 L860,237 L860,299 L-260,299 Z"/>
+                <path android:fillColor="#2EFFB5" android:pathData="M-260,299 L860,299 L860,361 L-260,361 Z"/>
+                <path android:fillColor="#9B72FF" android:pathData="M-260,361 L860,361 L860,423 L-260,423 Z"/>
+        </group>
+    </group>
+    <!-- Dark lens ring cutout and striped inner lens disk, following the system camera glyph. -->
     <path
-        android:pathData="M22,54 L41,54"
-        android:strokeColor="#F4F7F2"
-        android:strokeWidth="4"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M41,54 L62,25 L83,54 Z"
-        android:fillColor="#00000000"
-        android:strokeColor="#F4F7F2"
-        android:strokeWidth="4"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M54,42 L88,36"
-        android:strokeColor="#8EF0C4"
-        android:strokeWidth="3.5"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M54,46 L91,46"
-        android:strokeColor="#FFD49A"
-        android:strokeWidth="3.5"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M54,50 L89,57"
-        android:strokeColor="#C7BDFF"
-        android:strokeWidth="3.5"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M62,25 L62,54"
-        android:strokeColor="#F4F7F2"
-        android:strokeAlpha="0.28"
-        android:strokeWidth="2" />
+        android:fillColor="#0B0F0D"
+        android:pathData="M196,268 A60,60 0 1,0 316,268 A60,60 0 1,0 196,268 Z" />
+    <group>
+        <clip-path android:pathData="M220,268 A36,36 0 1,0 292,268 A36,36 0 1,0 220,268 Z" />
+        <group
+            android:pivotX="256"
+            android:pivotY="268"
+            android:rotation="-32">
+            <path android:fillColor="#FF4D8D" android:pathData="M-260,113 L860,113 L860,175 L-260,175 Z"/>
+                <path android:fillColor="#FF9F1C" android:pathData="M-260,175 L860,175 L860,237 L-260,237 Z"/>
+                <path android:fillColor="#FFE84D" android:pathData="M-260,237 L860,237 L860,299 L-260,299 Z"/>
+                <path android:fillColor="#2EFFB5" android:pathData="M-260,299 L860,299 L860,361 L-260,361 Z"/>
+                <path android:fillColor="#9B72FF" android:pathData="M-260,361 L860,361 L860,423 L-260,423 Z"/>
+        </group>
+    </group>
 </vector>
