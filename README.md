@@ -189,7 +189,7 @@ F-Droid vérifie l'index avec la clé de signature du dépôt et propose automat
 
 ### Orion Store
 
-Prisme est compatible avec Orion Store : l'APK signé est publié dans les releases GitHub sous le nom `Prisme-X.Y.Z.apk` (APK universel unique), ce qui permet à Orion de résoudre et proposer les mises à jour directement depuis ce dépôt. La fiche de l'application est soumise au catalogue Orion-Data avec l'icône et les captures de ce dépôt.
+Prisme est compatible avec Orion Store : l'APK signé est publié dans les releases GitHub sous le nom `Prisme-X.Y.Z.apk` (APK universel unique) et les pages GitHub Pages exposent un lien direct vers l'APK. Pour l'ajouter manuellement dans Orion, utiliser l'URL du dépôt GitHub `https://github.com/spitzerl/prisme-camera` ou celle du dépôt F-Droid `https://spitzerl.github.io/prisme-camera/fdroid/repo`.
 
 ### Installation sur GrapheneOS
 
