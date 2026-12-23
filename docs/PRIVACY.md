@@ -1,12 +1,12 @@
 # Privacy and threat model
 
-Reference document for **Prisme 0.3.1** (`dev.spitzerl.prisme`). It describes what data the app processes, where it goes, what it protects and what it does not protect yet.
+Reference document for **Prisme 0.3.2** (`dev.spitzerl.prisme`). It describes what data the app processes, where it goes, what it protects and what it does not protect yet.
 
 > **Scope.** Prisme 0.3 is in development. This document defines the policy and intended guarantees; unimplemented items are explicitly marked (“not covered”). The commands in the “Verify it yourself” section let you check the published build.
 
 ## Summary
 
-| Topic | v0.3.1 policy |
+| Topic | v0.3.2 policy |
 |---|---|
 | Network | No `INTERNET` or `ACCESS_NETWORK_STATE` permission; no Play Services, analytics, ads or accounts. |
 | Storage | Local, through MediaStore: `Pictures/Prisme` (photos) and `Movies/Prisme` (videos). |
@@ -111,7 +111,7 @@ No continuous listener is registered and no history is kept. Real GPS fix valida
 
 ### Videos
 
-As of v0.3.1, **video metadata scrubbing is not implemented**: Strict/Expert mode only applies to photos. A video recorded by Prisme may contain container or stream metadata: creation date, software or device hints, encoding parameters. Treat any video as potentially carrying metadata before sharing it. Scrubbing is planned (see `docs/PARITY.md`).
+As of v0.3.2, **video metadata scrubbing is not implemented**: Strict/Expert mode only applies to photos. A video recorded by Prisme may contain container or stream metadata: creation date, software or device hints, encoding parameters. Treat any video as potentially carrying metadata before sharing it. Scrubbing is planned (see `docs/PARITY.md`).
 
 ## Storage and gallery
 

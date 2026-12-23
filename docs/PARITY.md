@@ -2,7 +2,7 @@
 
 This register describes what Prisme supports, plans or excludes compared with Pixel Camera on Google Pixel 9. It serves as a reference for the interface, documentation and scope decisions.
 
-- **Prisme**: version 0.3.1 (`dev.spitzerl.prisme`), in development.
+- **Prisme**: version 0.3.2 (`dev.spitzerl.prisme`), in development.
 - **Reference device**: Google Pixel 9, the only Tier 1 device targeted for v1. Other Pixel devices are planned later and are not covered by this register.
 - **Comparison**: Pixel Camera as it generally works on Pixel 9. Exact behavior varies with the Pixel Camera version, Android/GrapheneOS version and settings; the descriptions below are indicative and not contractual.
 
@@ -117,7 +117,7 @@ The following features are **not planned**. They rely on Google services, accoun
 
 | Item | Reference |
 |---|---|
-| Prisme | 0.3.1, `versionCode` 4, `dev.spitzerl.prisme` |
+| Prisme | 0.3.2, `versionCode` 5, `dev.spitzerl.prisme` |
 | Device | Google Pixel 9 |
 | OS | To fill in: GrapheneOS on Pixel 9 — build to record |
 | Pixel Camera | Version installed on the reference device — to record |

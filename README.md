@@ -1,26 +1,21 @@
-# Prisme
+<div align="center">
+  <img src="docs/icon.png" alt="Prisme icon" width="88" height="88">
+  <h1>Prisme</h1>
+  <p><strong>Photos without traces.</strong><br>
+  A privacy-first Android camera, designed first for the Google Pixel 9 on GrapheneOS,<br>
+  with a deliberately simple Material 3 Expressive interface.</p>
+  <p>
+    <a href="https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml"><img src="https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <a href="https://github.com/spitzerl/prisme-camera/releases/latest"><img src="https://img.shields.io/github/v/release/spitzerl/prisme-camera" alt="Latest release"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/spitzerl/prisme-camera" alt="License"></a>
+  </p>
+</div>
 
-[![CI](https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml/badge.svg)](https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml)
-
-**Photos without traces.** A privacy-first Android camera, designed first for the **Google Pixel 9 on GrapheneOS**, with a deliberately simple **Material 3 Expressive** interface.
-
-> **Status: v0.3.1.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, Night Sight, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md).
-
-## Preview
-
-| Home | 4:3 viewfinder |
-|---|---|
-| ![Home screen and camera permission request](docs/screenshots/accueil.png) | ![4:3 viewfinder with black bars and settings, flash, timer and ratio buttons](docs/screenshots/viseur.png) |
-| **Precision zoom** | **Gallery** |
-| ![Precision zoom half-circle while long-pressing](docs/screenshots/zoom.png) | ![Read-only mini gallery of captured photos](docs/screenshots/galerie.png) |
-| **Settings** | |
-| ![Material 3 Expressive settings](docs/screenshots/reglages.png) | |
-
-*Real captures on an Android 16 emulator (Pixel 9 profile, emulated camera). Blue-tinted colors come from the emulator's Material You dynamic colors; without dynamic colors, Prisme uses its mint, amber and violet palette.*
+> **Status: v0.3.2.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, Night Sight, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
 
 ## What Prisme does
 
-| Area | Available in v0.3.1 | Known limitations |
+| Area | Available in v0.3.2 | Known limitations |
 |---|---|---|
 | **Photo** | CameraX capture, tap-to-focus that keeps metering on the tapped point in continuous AF, automatic macro lens recovery, auto/on/off flash, screen flash on the front camera, 3 s / 10 s timer, grid, front/back switch, optional selfie mirroring | No multi-frame HDR, no computational Night Sight, no RAW/DNG, no 50 MP, no portrait mode |
 | **Format** | 4:3, 1:1 and 16:9, selectable from the viewfinder header or settings. 4:3 and 1:1 are shown between black bars; photos are cropped to the chosen ratio (1:1 is center-cropped) | 16:9 lets controls overlay the bottom of the viewfinder over a legibility gradient |
@@ -178,7 +173,7 @@ One-time GitHub repository setup:
 3. Enable **Settings → Pages → Source: Deploy from a branch**, branch `gh-pages`, folder `/ (root)`. The branch is created by the first tag.
 4. Update `versionCode` and `versionName` in `app/build.gradle.kts`, then push the tag:
    ```bash
-   git tag v0.3.1 && git push origin v0.3.1
+   git tag v0.3.2 && git push origin v0.3.2
    ```
 
 To receive updates in F-Droid: **Settings → Repositories → Add repository** and enter:
