@@ -4,7 +4,7 @@
 
 **La photo, sans traces.** Une caméra Android privée, pensée d'abord pour le **Google Pixel 9 sous GrapheneOS**, avec une interface **Material 3 Expressive** volontairement simple.
 
-> **État : v0.3.0.** Interface simplifiée : plus de filtres ni d'atelier de retouche, un viseur cadré en 4:3 / 1:1 / 16:9, un réglage précis du zoom au demi-cercle et une galerie en lecture seule des photos prises. Les fonctions computationnelles avancées (HDR multi-images, mode Nuit, RAW, 50 Mpx, portrait, 4K60) restent planifiées. Voir [la feuille de route](#feuille-de-route) et [`docs/PARITY.md`](docs/PARITY.md).
+> **État : v0.3.1.** Interface simplifiée : plus de filtres ni d'atelier de retouche, un viseur cadré en 4:3 / 1:1 / 16:9, un réglage précis du zoom au demi-cercle et une galerie en lecture seule des photos prises. Les fonctions computationnelles avancées (HDR multi-images, mode Nuit, RAW, 50 Mpx, portrait, 4K60) restent planifiées. Voir [la feuille de route](#feuille-de-route) et [`docs/PARITY.md`](docs/PARITY.md).
 
 ## Aperçu
 
@@ -176,7 +176,7 @@ Configuration unique du dépôt GitHub :
 3. Activer **Settings → Pages → Source : Deploy from a branch**, branche `gh-pages`, dossier `/ (root)`. La branche est créée au premier tag.
 4. Mettre à jour `versionCode` et `versionName` dans `app/build.gradle.kts`, puis pousser le tag :
    ```bash
-   git tag v0.3.0 && git push origin v0.3.0
+   git tag v0.3.1 && git push origin v0.3.1
    ```
 
 Pour recevoir les mises à jour dans F-Droid : **Paramètres → Dépôts → Ajouter un dépôt** et saisir :
@@ -186,6 +186,10 @@ https://spitzerl.github.io/prisme-camera/fdroid/repo
 ```
 
 F-Droid vérifie l'index avec la clé de signature du dépôt et propose automatiquement les versions dont le `versionCode` est supérieur. Les métadonnées affichées (description, licence, catégorie) sont dans `fdroid/metadata/dev.spitzerl.prisme.yml`. La clé utilisée pour signer l'APK sert aussi à signer l'index du dépôt : si elle change, les utilisateurs devront supprimer puis réajouter le dépôt et réinstaller l'application.
+
+### Orion Store
+
+Prisme est compatible avec Orion Store : l'APK signé est publié dans les releases GitHub sous le nom `Prisme-X.Y.Z.apk` (APK universel unique), ce qui permet à Orion de résoudre et proposer les mises à jour directement depuis ce dépôt. La fiche de l'application est soumise au catalogue Orion-Data avec l'icône et les captures de ce dépôt.
 
 ### Installation sur GrapheneOS
 

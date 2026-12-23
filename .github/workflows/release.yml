@@ -85,10 +85,12 @@ jobs:
             exit 1
           fi
           TAG="${GITHUB_REF_NAME}"
+          ASSET="Prisme-${TAG#v}.apk"
+          cp "$APK" "$ASSET"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK#Prisme ${TAG#v} (APK signé)" --clobber
+            gh release upload "$TAG" "$ASSET#Prisme ${TAG#v} (APK signé)" --clobber
           else
-            gh release create "$TAG" "$APK#Prisme ${TAG#v} (APK signé)" \
+            gh release create "$TAG" "$ASSET#Prisme ${TAG#v} (APK signé)" \
               --title "Prisme ${TAG#v}" --generate-notes
           fi
 

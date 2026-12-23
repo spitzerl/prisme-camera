@@ -1,6 +1,6 @@
 # Confidentialité et modèle de menace
 
-Document de référence pour **Prisme 0.3.0** (`dev.spitzerl.prisme`). Il décrit les données que l'application traite, où elles vont, ce qu'elle protège et ce qu'elle ne protège pas encore.
+Document de référence pour **Prisme 0.3.1** (`dev.spitzerl.prisme`). Il décrit les données que l'application traite, où elles vont, ce qu'elle protège et ce qu'elle ne protège pas encore.
 
 > **Périmètre.** Prisme 0.3 est en développement. Ce document fixe la politique et les garanties visées ; les points non implémentés sont signalés explicitement (« non couvert »). Les commandes de la section « Vérifier soi-même » permettent de contrôler le build publié.
 
