@@ -659,7 +659,7 @@ class CameraBinder(
     }
 
     companion object {
-        const val VIDEO_DIRECTORY = "Movies/Prisme"
+        const val VIDEO_DIRECTORY = "DCIM/Camera"
         private const val NIGHT_EXPOSURE_INDEX = 6
         private const val FOCUS_LOCK_MILLIS = 1_500L
         private const val REFOCUS_LOCK_MILLIS = 1_500L

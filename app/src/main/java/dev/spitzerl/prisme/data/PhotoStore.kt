@@ -69,8 +69,8 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
         }
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val projection = arrayOf(MediaStore.Images.Media._ID)
-        val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?"
-        val args = arrayOf("$PICTURES_DIRECTORY%")
+        val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?"
+        val args = arrayOf("$PICTURES_DIRECTORY%", "PRISME%")
         val photos = ArrayList<Uri>(minOf(limit, 64))
         resolver.query(
             collection,
@@ -102,7 +102,7 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
     }
 
     companion object {
-        const val PICTURES_DIRECTORY = "Pictures/Prisme"
+        const val PICTURES_DIRECTORY = "DCIM/Camera"
         private val FILE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
     }
 }

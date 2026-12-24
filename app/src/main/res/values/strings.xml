@@ -118,12 +118,12 @@
     <string name="setting_app_icon_desc">Icône affichée sur l’écran d’accueil</string>
     <string name="section_storage">Stockage</string>
     <string name="setting_photo_folder_title">Dossier des photos</string>
-    <string name="setting_photo_folder_default">Pictures/Prisme (par défaut)</string>
+    <string name="setting_photo_folder_default">DCIM/Camera (par défaut)</string>
     <string name="setting_video_folder_title">Dossier des vidéos</string>
-    <string name="setting_video_folder_default">Movies/Prisme (par défaut)</string>
+    <string name="setting_video_folder_default">DCIM/Camera (par défaut)</string>
     <string name="setting_folder_custom">Dossier choisi : %1$s</string>
     <string name="setting_folders_reset_title">Dossiers par défaut</string>
-    <string name="setting_folders_reset_desc">Revenir à Pictures/Prisme et Movies/Prisme</string>
+    <string name="setting_folders_reset_desc">Revenir à DCIM/Camera</string>
     <string name="folder_picker_error">Impossible d’accéder à ce dossier</string>
     <string name="folder_photo_chosen">Dossier des photos mis à jour</string>
     <string name="folder_video_chosen">Dossier des vidéos mis à jour</string>
