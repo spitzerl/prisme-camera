@@ -10,8 +10,8 @@ AuthorName: Lucafeine
 Summary: Photos without traces
 
 Description: |
-  Privacy-first Android camera, designed first for the Google Pixel 9 on
-  GrapheneOS, with a deliberately simple Material 3 Expressive interface.
+  Privacy-first Android camera for all smartphones, with a deliberately
+  simple Material 3 Expressive interface.
 
   Prisme uses no network connection: Strict mode re-encodes photos without
   EXIF, GPS, XMP or thumbnails, and location is only added in Expert mode
