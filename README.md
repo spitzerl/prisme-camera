@@ -11,11 +11,11 @@
   </p>
 </div>
 
-> **Status: v0.3.5.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
+> **Status: v0.3.6.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
 
 ## What Prisme does
 
-| Area | Available in v0.3.5 | Known limitations |
+| Area | Available in v0.3.6 | Known limitations |
 |---|---|---|
 | **Photo** | CameraX capture, tap-to-focus that keeps metering on the tapped point in continuous AF, automatic macro lens recovery, auto/on/off flash, screen flash on the front camera, 3 s / 10 s timer, grid, front/back switch, optional selfie mirroring | No multi-frame HDR, no computational Night Sight, no RAW/DNG, no 50 MP, no portrait mode |
 | **Format** | 4:3, 1:1 and 16:9, selectable from the viewfinder header or settings. 4:3 and 1:1 are shown between black bars; photos are cropped to the chosen ratio (1:1 is center-cropped) | 16:9 lets controls overlay the bottom of the viewfinder over a legibility gradient |
@@ -25,7 +25,7 @@
 | **Stabilization** | Electronic stabilization is only active in Video mode; optical stabilization follows the app setting | Preview stabilization is intentionally disabled in photo mode to keep zoom and pan responsive |
 | **Privacy** | **Strict** mode by default (photo re-encoded without EXIF/GPS/XMP), opt-in **Expert** mode, location only in Expert mode with permission, no network permission | Videos keep container metadata; in Expert mode, 1:1 crops are re-encoded and lose EXIF |
 | **Interface** | Material 3 Expressive, Material You dynamic colors, light/dark/system theme, Manrope, customizable quick-access bar: user-chosen and reorderable buttons for photo and video modes, configured from **Settings → Quick-access bar**; **Full HD / 4K** toggle in Video mode, `Photo · Video` modes | UI strings are currently French-only; portrait orientation locked |
-| **Storage** | MediaStore: `Pictures/Prisme` for photos, `Movies/Prisme` for videos. No broad storage permission | Files remain readable by other apps with media access |
+| **Storage** | MediaStore: `DCIM/Camera` for photos and videos. No broad storage permission | Files remain readable by other apps with media access |
 | **Devices** | Works on **Android 13 and newer** (API 33 minimum) across smartphones. CameraX uses the logical camera and adapts to the lenses exposed by the device; see [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) for device-specific notes | Image output, video quality, zoom ranges, macro switching and stabilization depend on hardware and vendor HAL |
 
 ### What Prisme does not try to do
@@ -173,7 +173,7 @@ One-time GitHub repository setup:
 3. Enable **Settings → Pages → Source: Deploy from a branch**, branch `gh-pages`, folder `/ (root)`. The branch is created by the first tag.
 4. Update `versionCode` and `versionName` in `app/build.gradle.kts`, then push the tag:
    ```bash
-   git tag v0.3.5 && git push origin v0.3.5
+   git tag v0.3.6 && git push origin v0.3.6
    ```
 
 To receive updates in F-Droid: **Settings → Repositories → Add repository** and enter:

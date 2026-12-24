@@ -2,7 +2,7 @@
 
 This register describes what Prisme supports, plans or excludes compared with mainstream Android camera apps (Google Camera as a common reference). It serves as a reference for the interface, documentation and scope decisions.
 
-- **Prisme**: version 0.3.5 (`dev.spitzerl.prisme`), in development.
+- **Prisme**: version 0.3.6 (`dev.spitzerl.prisme`), in development.
 - **Devices**: any Android 13+ smartphone. Hardware capabilities vary by model; device-specific notes live in [`docs/COMPATIBILITY.md`](COMPATIBILITY.md).
 - **Comparison**: Google Camera and other mainstream Android camera apps as they generally work. Exact behavior varies with app version, Android distribution and settings; the descriptions below are indicative and not contractual.
 
@@ -70,7 +70,7 @@ This register describes what Prisme supports, plans or excludes compared with ma
 | Mini-gallery of taken photos | Full Google Photos gallery. | Implemented in v0.2 | Read-only “Gallery” sheet: thumbnail grid of photos created by Prisme, full-screen viewer on tap. |
 | Editing and filters | Many Google Photos edits. | Not planned | Removed in v0.2 to keep the camera simple. |
 | Built-in sharing | Sharing to apps and the cloud. | Not planned | Prisme stays local; no built-in sharing. |
-| Photos from previous installations | Persistent library. | Depends on OS | Without media library permission, the gallery only sees files created by the current installation. Files remain in `Pictures/Prisme`. |
+| Photos from previous installations | Persistent library. | Depends on OS | Without media library permission, the gallery only sees files created by the current installation. Files remain in `DCIM/Camera`. |
 
 ## Privacy
 
@@ -117,7 +117,7 @@ The following features are **not planned**. They rely on Google services, accoun
 
 | Item | Reference |
 |---|---|
-| Prisme | 0.3.5, `versionCode` 8, `dev.spitzerl.prisme` |
+| Prisme | 0.3.6, `versionCode` 9, `dev.spitzerl.prisme` |
 | Device | Any Android 13+ smartphone |
 | OS | Android 13+ (API 33+) and vendor distribution — build to record |
 | Reference camera app | Default camera app installed on the test device — to record |

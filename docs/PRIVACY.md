@@ -1,15 +1,15 @@
 # Privacy and threat model
 
-Reference document for **Prisme 0.3.5** (`dev.spitzerl.prisme`). It describes what data the app processes, where it goes, what it protects and what it does not protect yet.
+Reference document for **Prisme 0.3.6** (`dev.spitzerl.prisme`). It describes what data the app processes, where it goes, what it protects and what it does not protect yet.
 
 > **Scope.** Prisme 0.3 is in development. This document defines the policy and intended guarantees; unimplemented items are explicitly marked (“not covered”). The commands in the “Verify it yourself” section let you check the published build.
 
 ## Summary
 
-| Topic | v0.3.5 policy |
+| Topic | v0.3.6 policy |
 |---|---|
 | Network | No `INTERNET` or `ACCESS_NETWORK_STATE` permission; no Play Services, analytics, ads or accounts. |
-| Storage | Local, through MediaStore: `Pictures/Prisme` (photos) and `Movies/Prisme` (videos). |
+| Storage | Local, through MediaStore: `DCIM/Camera` (photos and videos). |
 | Permissions | `CAMERA`; `RECORD_AUDIO` only for video with sound; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` only in Expert mode with the location option enabled. |
 | Photo metadata | Strict mode by default: re-encoding without EXIF/GPS/XMP/comment/thumbnail, orientation baked into pixels. Expert mode: raw JPEG kept at 4:3 and 16:9, except mirrored selfies or 1:1 crops that re-encode without EXIF. |
 | Video metadata | **Not scrubbed yet**: known limitation. |
@@ -31,7 +31,7 @@ Reference document for **Prisme 0.3.5** (`dev.spitzerl.prisme`). It describes wh
 - **Video metadata**: not scrubbed (see below).
 - **1:1 crop in Expert mode**: cropping requires re-encoding; the resulting square photo does not contain the raw photo's EXIF. This is a protective side effect, not a general guarantee of Expert mode.
 - **Metadata added afterwards**: when sharing, the receiving app may add, keep or remove metadata, recompress the file, rename it or store it off-device. Prisme has no control after sharing.
-- **Other apps and third-party backups**: files in `Pictures/Prisme` and `Movies/Prisme` live in shared storage. Any app with photo/video access (or the user through USB, MTP or `adb`) can read, copy or sync them, including to a cloud. `allowBackup="false"` protects Prisme's private data, not MediaStore files.
+- **Other apps and third-party backups**: files in `DCIM/Camera` live in shared storage. Any app with photo/video access (or the user through USB, MTP or `adb`) can read, copy or sync them, including to a cloud. `allowBackup="false"` protects Prisme's private data, not MediaStore files.
 - **Timestamps and file names**: modification dates and file names remain visible on-device and during transfer, even when the file no longer contains an EXIF date.
 - **Data at rest**: Prisme does not encrypt saved files. Anyone who can read shared storage can read photos and videos.
 
@@ -43,12 +43,12 @@ Everything stays on the device:
 Sensor / microphone
   └─> CameraX (app memory)
         ├─> Strict mode: decode, orient, optional crop, re-encode without EXIF
-        │                 └─> MediaStore: Pictures/Prisme, Movies/Prisme
+        │                 └─> MediaStore: DCIM/Camera
         └─> Expert mode: raw JPEG kept at 4:3 / 16:9, re-encoded at 1:1 or mirrored selfies
                           (+ location if the option is enabled)
-                          └─> MediaStore: Pictures/Prisme, Movies/Prisme
+                          └─> MediaStore: DCIM/Camera
 
-Gallery (read-only) ──> MediaStore query limited to Pictures/Prisme
+Gallery (read-only) ──> MediaStore query limited to DCIM/Camera and PRISME names
 Settings ──> app private storage (Jetpack DataStore)
 Network  ──> none
 ```
@@ -111,14 +111,14 @@ No continuous listener is registered and no history is kept. Real GPS fix valida
 
 ### Videos
 
-As of v0.3.5, **video metadata scrubbing is not implemented**: Strict/Expert mode only applies to photos. A video recorded by Prisme may contain container or stream metadata: creation date, software or device hints, encoding parameters. Treat any video as potentially carrying metadata before sharing it. Scrubbing is planned (see `docs/PARITY.md`).
+As of v0.3.6, **video metadata scrubbing is not implemented**: Strict/Expert mode only applies to photos. A video recorded by Prisme may contain container or stream metadata: creation date, software or device hints, encoding parameters. Treat any video as potentially carrying metadata before sharing it. Scrubbing is planned (see `docs/PARITY.md`).
 
 ## Storage and gallery
 
-- **Photos**: MediaStore, Images collection, relative folder `Pictures/Prisme`, file `PRISME_yyyyMMdd_HHmmss.jpg`.
-- **Videos**: MediaStore, Video collection, relative folder `Movies/Prisme`, file `PRISME_VIDEO_yyyyMMdd_HHmmss.mp4`.
+- **Photos**: MediaStore, Images collection, relative folder `DCIM/Camera`, file `PRISME_yyyyMMdd_HHmmss.jpg`.
+- **Videos**: MediaStore, Video collection, relative folder `DCIM/Camera`, file `PRISME_VIDEO_yyyyMMdd_HHmmss.mp4`.
 - **Writing**: through MediaStore, without broad storage permission.
-- **Gallery**: the viewfinder's bottom-left thumbnail opens a sheet that queries MediaStore with the filter `RELATIVE_PATH LIKE 'Pictures/Prisme%'`. Without `READ_MEDIA_IMAGES` permission, Android only returns files created by the current app. After uninstall/reinstall, old photos remain in `Pictures/Prisme` but no longer appear in Prisme's gallery. No deletion is offered from the gallery.
+- **Gallery**: the viewfinder's bottom-left thumbnail opens a sheet that queries MediaStore with the filter `RELATIVE_PATH LIKE 'DCIM/Camera%'` and `DISPLAY_NAME LIKE 'PRISME%'`. Without `READ_MEDIA_IMAGES` permission, Android only returns files created by the current app. After uninstall/reinstall, old photos remain in `DCIM/Camera` but no longer appear in Prisme's gallery. No deletion is offered from the gallery.
 - **Viewer**: tapping a thumbnail opens a full-screen black dialog with the image in `ContentScale.Fit` and a close button. No data is copied or exported.
 - **Settings**: app private storage (Jetpack DataStore), not shared with other apps.
 - **Cloud**: none. Prisme performs no remote backup or sync.
@@ -182,8 +182,8 @@ No network permission should appear.
 ### 3. Photos: metadata inspection
 
 ```bash
-adb shell ls -l /sdcard/Pictures/Prisme/
-adb pull /sdcard/Pictures/Prisme/ /tmp/opencode/prisme-photos/
+adb shell ls -l /sdcard/DCIM/Camera/
+adb pull /sdcard/DCIM/Camera/ /tmp/opencode/prisme-photos/
 exiftool -a -G1 -s /tmp/opencode/prisme-photos/<file>.jpg
 exiftool -gps:all -a -G1 /tmp/opencode/prisme-photos/<file>.jpg
 ```
@@ -197,8 +197,8 @@ exiftool -gps:all -a -G1 /tmp/opencode/prisme-photos/<file>.jpg
 ### 4. Videos: what remains
 
 ```bash
-adb shell ls -l /sdcard/Movies/Prisme/
-adb pull /sdcard/Movies/Prisme/ /tmp/opencode/prisme-videos/
+adb shell ls -l /sdcard/DCIM/Camera/
+adb pull /sdcard/DCIM/Camera/ /tmp/opencode/prisme-videos/
 ffprobe -v error -show_entries format_tags:stream_tags -of default=nw=1 \
   /tmp/opencode/prisme-videos/<file>.mp4
 ```
