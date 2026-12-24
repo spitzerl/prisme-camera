@@ -99,6 +99,7 @@ import dev.spitzerl.prisme.data.PhotoStore
 import dev.spitzerl.prisme.settings.FlashSetting
 import dev.spitzerl.prisme.settings.PhotoPrivacy
 import dev.spitzerl.prisme.settings.PhotoRatio
+import dev.spitzerl.prisme.settings.QuickBarButton
 import dev.spitzerl.prisme.settings.TimerSetting
 import dev.spitzerl.prisme.settings.VideoQuality
 import dev.spitzerl.prisme.ui.components.labelRes
@@ -120,6 +121,7 @@ internal fun CameraTopBar(
     audioEnabled: Boolean,
     recording: RecordingState,
     enabled: Boolean,
+    quickBarButtons: List<QuickBarButton>,
     onOpenQuickSettings: () -> Unit,
     onCycleRatio: () -> Unit,
     onCycleFlash: () -> Unit,
@@ -153,76 +155,93 @@ internal fun CameraTopBar(
             modifier = Modifier.align(Alignment.CenterEnd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            when (mode) {
-                CaptureMode.PHOTO, CaptureMode.NIGHT -> {
-                    val ratioLabel = stringResource(ratio.labelRes())
-                    QuickButton(
-                        icon = Icons.Rounded.AspectRatio,
-                        label = ratioLabel,
-                        contentDescription = stringResource(R.string.cd_ratio, ratioLabel),
-                        enabled = enabled,
-                        onClick = onCycleRatio,
-                    )
-                    if (flashAvailable) {
-                        QuickButton(
-                            icon = flash.icon(),
-                            label = flash.label(),
-                            contentDescription = stringResource(R.string.cd_flash, flash.label()),
-                            active = flash != FlashSetting.AUTO,
-                            enabled = enabled,
-                            onClick = onCycleFlash,
-                        )
-                    }
-                    QuickButton(
-                        icon = Icons.Rounded.Timer,
-                        label = timer.label(),
-                        contentDescription = stringResource(R.string.cd_timer, timer.label()),
-                        active = timer != TimerSetting.OFF,
-                        enabled = enabled,
-                        onClick = onCycleTimer,
-                    )
-                    QuickButton(
-                        icon = Icons.Rounded.HdrOn,
-                        label = stringResource(R.string.setting_hdr_title),
-                        contentDescription = stringResource(
-                            R.string.cd_hdr,
-                            stringResource(if (hdrEnabled) R.string.state_on else R.string.state_off),
-                        ),
-                        active = hdrEnabled,
-                        enabled = enabled,
-                        onClick = onToggleHdr,
-                    )
-                    QuickButton(
-                        icon = privacy.icon(),
-                        label = privacy.label(),
-                        contentDescription = stringResource(R.string.cd_privacy, privacy.label()),
-                        enabled = enabled,
-                        onClick = onCyclePrivacy,
-                    )
-                }
+            quickBarButtons
+                .filter { it != QuickBarButton.FLASH || flashAvailable }
+                .forEach { button ->
+                    when (button) {
+                        QuickBarButton.RATIO -> {
+                            val ratioLabel = stringResource(ratio.labelRes())
+                            QuickButton(
+                                icon = Icons.Rounded.AspectRatio,
+                                label = ratioLabel,
+                                contentDescription = stringResource(R.string.cd_ratio, ratioLabel),
+                                enabled = enabled,
+                                onClick = onCycleRatio,
+                            )
+                        }
 
-                CaptureMode.VIDEO -> {
-                    QuickButton(
-                        icon = if (audioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                        label = stringResource(if (audioEnabled) R.string.audio_on else R.string.audio_off),
-                        contentDescription = stringResource(R.string.setting_record_audio_title),
-                        active = audioEnabled,
-                        enabled = enabled,
-                        onClick = onToggleAudio,
-                    )
-                    val qualityLabel = stringResource(
-                        if (videoQuality == VideoQuality.UHD) R.string.quality_uhd else R.string.quality_fhd,
-                    )
-                    QuickButton(
-                        icon = Icons.Rounded.HighQuality,
-                        label = qualityLabel,
-                        contentDescription = stringResource(R.string.cd_quality, qualityLabel),
-                        active = videoQuality == VideoQuality.UHD,
-                        enabled = enabled,
-                        onClick = onCycleVideoQuality,
-                    )
+                        QuickBarButton.FLASH -> {
+                            QuickButton(
+                                icon = flash.icon(),
+                                label = flash.label(),
+                                contentDescription = stringResource(R.string.cd_flash, flash.label()),
+                                active = flash != FlashSetting.AUTO,
+                                enabled = enabled,
+                                onClick = onCycleFlash,
+                            )
+                        }
+
+                        QuickBarButton.TIMER -> {
+                            QuickButton(
+                                icon = Icons.Rounded.Timer,
+                                label = timer.label(),
+                                contentDescription = stringResource(R.string.cd_timer, timer.label()),
+                                active = timer != TimerSetting.OFF,
+                                enabled = enabled,
+                                onClick = onCycleTimer,
+                            )
+                        }
+
+                        QuickBarButton.HDR -> {
+                            QuickButton(
+                                icon = Icons.Rounded.HdrOn,
+                                label = stringResource(R.string.setting_hdr_title),
+                                contentDescription = stringResource(
+                                    R.string.cd_hdr,
+                                    stringResource(if (hdrEnabled) R.string.state_on else R.string.state_off),
+                                ),
+                                active = hdrEnabled,
+                                enabled = enabled,
+                                onClick = onToggleHdr,
+                            )
+                        }
+
+                        QuickBarButton.PRIVACY -> {
+                            QuickButton(
+                                icon = privacy.icon(),
+                                label = privacy.label(),
+                                contentDescription = stringResource(R.string.cd_privacy, privacy.label()),
+                                enabled = enabled,
+                                onClick = onCyclePrivacy,
+                            )
+                        }
+
+                        QuickBarButton.AUDIO -> {
+                            QuickButton(
+                                icon = if (audioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                                label = stringResource(if (audioEnabled) R.string.audio_on else R.string.audio_off),
+                                contentDescription = stringResource(R.string.setting_record_audio_title),
+                                active = audioEnabled,
+                                enabled = enabled,
+                                onClick = onToggleAudio,
+                            )
+                        }
+
+                        QuickBarButton.QUALITY -> {
+                            val qualityLabel = stringResource(
+                                if (videoQuality == VideoQuality.UHD) R.string.quality_uhd else R.string.quality_fhd,
+                            )
+                            QuickButton(
+                                icon = Icons.Rounded.HighQuality,
+                                label = qualityLabel,
+                                contentDescription = stringResource(R.string.cd_quality, qualityLabel),
+                                active = videoQuality == VideoQuality.UHD,
+                                enabled = enabled,
+                                onClick = onCycleVideoQuality,
+                            )
+                        }
+                    }
                 }
-            }
         }
     }
 }

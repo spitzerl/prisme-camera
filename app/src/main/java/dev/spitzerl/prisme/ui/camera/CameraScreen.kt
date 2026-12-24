@@ -656,6 +656,11 @@ private fun CameraContent(
                     audioEnabled = settings.recordAudio && hasMicPermission,
                     recording = recording,
                     enabled = controlsEnabled,
+                    quickBarButtons = if (mode == CaptureMode.VIDEO) {
+                        settings.quickBarVideoButtons
+                    } else {
+                        settings.quickBarPhotoButtons
+                    },
                     privacy = settings.photoPrivacy,
                     hdrEnabled = settings.hdrEnabled,
                     flashAvailable = facing == LensFacing.FRONT || capabilities.hasFlash,

@@ -131,6 +131,7 @@ fun SettingsScreen(
     onResetSettings: () -> Unit,
     onBack: () -> Unit,
     onOpenParity: () -> Unit,
+    onOpenQuickBar: (video: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -309,6 +310,26 @@ fun SettingsScreen(
                             description = stringResource(R.string.setting_shutter_sound_desc),
                             checked = settings.shutterSound,
                             onCheckedChange = { value -> onUpdateSettings { it.copy(shutterSound = value) } },
+                        )
+                    }
+                }
+
+                item {
+                    PrismeSectionCard(title = stringResource(R.string.section_quick_bar)) {
+                        SettingsActionRow(
+                            icon = Icons.Rounded.AspectRatio,
+                            title = stringResource(R.string.quick_bar_photo_title),
+                            description = stringResource(R.string.quick_bar_photo_desc),
+                            onClick = { onOpenQuickBar(false) },
+                            trailingChevron = true,
+                        )
+                        SettingsDivider()
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Videocam,
+                            title = stringResource(R.string.quick_bar_video_title),
+                            description = stringResource(R.string.quick_bar_video_desc),
+                            onClick = { onOpenQuickBar(true) },
+                            trailingChevron = true,
                         )
                     }
                 }

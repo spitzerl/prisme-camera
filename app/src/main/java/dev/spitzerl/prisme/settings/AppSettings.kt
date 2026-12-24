@@ -55,6 +55,57 @@ enum class PhotoPrivacy {
     fun next(): PhotoPrivacy = entries[(ordinal + 1) % entries.size]
 }
 
+/** Buttons that can be shown in the camera top quick-access bar. */
+enum class QuickBarButton(val photo: Boolean, val video: Boolean) {
+    RATIO(photo = true, video = false),
+    FLASH(photo = true, video = false),
+    TIMER(photo = true, video = false),
+    HDR(photo = true, video = false),
+    PRIVACY(photo = true, video = false),
+    AUDIO(photo = false, video = true),
+    QUALITY(photo = false, video = true);
+
+    fun appliesTo(isVideo: Boolean): Boolean = if (isVideo) video else photo
+}
+
+val DEFAULT_PHOTO_QUICK_BAR_BUTTONS: List<QuickBarButton> = listOf(
+    QuickBarButton.RATIO,
+    QuickBarButton.FLASH,
+    QuickBarButton.TIMER,
+    QuickBarButton.HDR,
+    QuickBarButton.PRIVACY,
+)
+
+val DEFAULT_VIDEO_QUICK_BAR_BUTTONS: List<QuickBarButton> = listOf(
+    QuickBarButton.AUDIO,
+    QuickBarButton.QUALITY,
+)
+
+fun encodeQuickBarButtons(buttons: List<QuickBarButton>): String =
+    buttons.joinToString(",") { it.name }
+
+/**
+ * Unknown, duplicated or mode-mismatched names are dropped; a null value falls
+ * back to the default order for that mode.
+ */
+fun decodeQuickBarButtons(
+    raw: String?,
+    default: List<QuickBarButton>,
+    allowed: (QuickBarButton) -> Boolean,
+): List<QuickBarButton> {
+    if (raw == null) return default
+    val seen = mutableSetOf<QuickBarButton>()
+    return raw.split(',')
+        .mapNotNull { name -> QuickBarButton.entries.firstOrNull { it.name == name.trim() } }
+        .filter { allowed(it) && seen.add(it) }
+}
+
+/** Returns a copy where the item at [from] is moved to [to], keeping the other items in order. */
+fun <T> List<T>.moved(from: Int, to: Int): List<T> {
+    if (from == to || from !in indices || to !in indices) return this
+    return toMutableList().apply { add(to, removeAt(from)) }
+}
+
 val AppSettings.photoPrivacy: PhotoPrivacy
     get() = when {
         metadataMode == MetadataMode.STRICT -> PhotoPrivacy.ANONYMOUS
@@ -88,6 +139,8 @@ data class AppSettings(
     val hdrEnabled: Boolean = false,
     val imageStabilization: Boolean = true,
     val mirrorSelfie: Boolean = false,
+    val quickBarPhotoButtons: List<QuickBarButton> = DEFAULT_PHOTO_QUICK_BAR_BUTTONS,
+    val quickBarVideoButtons: List<QuickBarButton> = DEFAULT_VIDEO_QUICK_BAR_BUTTONS,
 ) {
     /** Location can only be attached in Expert mode; Strict always wins. */
     val effectiveLocationEnabled: Boolean

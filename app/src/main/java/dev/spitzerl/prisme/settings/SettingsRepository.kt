@@ -66,6 +66,8 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             preferences[Keys.HDR] = next.hdrEnabled
             preferences[Keys.STABILIZATION] = next.imageStabilization
             preferences[Keys.MIRROR_SELFIE] = next.mirrorSelfie
+            preferences[Keys.QUICK_BAR_PHOTO] = encodeQuickBarButtons(next.quickBarPhotoButtons)
+            preferences[Keys.QUICK_BAR_VIDEO] = encodeQuickBarButtons(next.quickBarVideoButtons)
         }
         updated?.let(::writeSnapshot)
     }
@@ -107,6 +109,8 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             .putBoolean("hdr_enabled", settings.hdrEnabled)
             .putBoolean("image_stabilization", settings.imageStabilization)
             .putBoolean("mirror_selfie", settings.mirrorSelfie)
+            .putString("quick_bar_photo_buttons", encodeQuickBarButtons(settings.quickBarPhotoButtons))
+            .putString("quick_bar_video_buttons", encodeQuickBarButtons(settings.quickBarVideoButtons))
             .apply()
     }
 
@@ -133,6 +137,14 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             hdrEnabled = snapshot.getBoolean("hdr_enabled", defaults.hdrEnabled),
             imageStabilization = snapshot.getBoolean("image_stabilization", defaults.imageStabilization),
             mirrorSelfie = snapshot.getBoolean("mirror_selfie", defaults.mirrorSelfie),
+            quickBarPhotoButtons = decodeQuickBarButtons(
+                snapshot.getString("quick_bar_photo_buttons", null),
+                defaults.quickBarPhotoButtons,
+            ) { it.photo },
+            quickBarVideoButtons = decodeQuickBarButtons(
+                snapshot.getString("quick_bar_video_buttons", null),
+                defaults.quickBarVideoButtons,
+            ) { it.video },
         ).let { loaded ->
             if (loaded.metadataMode == MetadataMode.STRICT) loaded.copy(saveLocation = false) else loaded
         }
@@ -162,6 +174,14 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             hdrEnabled = preferences[Keys.HDR] ?: defaults.hdrEnabled,
             imageStabilization = preferences[Keys.STABILIZATION] ?: defaults.imageStabilization,
             mirrorSelfie = preferences[Keys.MIRROR_SELFIE] ?: defaults.mirrorSelfie,
+            quickBarPhotoButtons = decodeQuickBarButtons(
+                preferences[Keys.QUICK_BAR_PHOTO],
+                defaults.quickBarPhotoButtons,
+            ) { it.photo },
+            quickBarVideoButtons = decodeQuickBarButtons(
+                preferences[Keys.QUICK_BAR_VIDEO],
+                defaults.quickBarVideoButtons,
+            ) { it.video },
         ).let { loaded ->
             // Never allow a stored inconsistent state to leak location.
             if (loaded.metadataMode == MetadataMode.STRICT) loaded.copy(saveLocation = false) else loaded
@@ -192,5 +212,7 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         val HDR = booleanPreferencesKey("hdr_enabled")
         val STABILIZATION = booleanPreferencesKey("image_stabilization")
         val MIRROR_SELFIE = booleanPreferencesKey("mirror_selfie")
+        val QUICK_BAR_PHOTO = stringPreferencesKey("quick_bar_photo_buttons")
+        val QUICK_BAR_VIDEO = stringPreferencesKey("quick_bar_video_buttons")
     }
 }

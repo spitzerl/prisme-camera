@@ -27,13 +27,14 @@ import dev.spitzerl.prisme.settings.LauncherIdentity
 import dev.spitzerl.prisme.settings.ThemeMode
 import dev.spitzerl.prisme.ui.camera.CameraScreen
 import dev.spitzerl.prisme.ui.settings.ParityScreen
+import dev.spitzerl.prisme.ui.settings.QuickBarScreen
 import dev.spitzerl.prisme.ui.settings.SettingsScreen
 import dev.spitzerl.prisme.ui.theme.PrismeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class AppScreen { CAMERA, SETTINGS, PARITY }
+private enum class AppScreen { CAMERA, SETTINGS, QUICK_BAR_PHOTO, QUICK_BAR_VIDEO, PARITY }
 
 @Composable
 fun PrismeApp(container: AppContainer) {
@@ -90,6 +91,27 @@ fun PrismeApp(container: AppContainer) {
                     onResetSettings = resetSettings,
                     onBack = { screen = AppScreen.CAMERA },
                     onOpenParity = { screen = AppScreen.PARITY },
+                    onOpenQuickBar = { video ->
+                        screen = if (video) AppScreen.QUICK_BAR_VIDEO else AppScreen.QUICK_BAR_PHOTO
+                    },
+                )
+
+                AppScreen.QUICK_BAR_PHOTO -> QuickBarScreen(
+                    isVideo = false,
+                    buttons = settings.quickBarPhotoButtons,
+                    onUpdateButtons = { buttons ->
+                        updateSettings { it.copy(quickBarPhotoButtons = buttons) }
+                    },
+                    onBack = { screen = AppScreen.SETTINGS },
+                )
+
+                AppScreen.QUICK_BAR_VIDEO -> QuickBarScreen(
+                    isVideo = true,
+                    buttons = settings.quickBarVideoButtons,
+                    onUpdateButtons = { buttons ->
+                        updateSettings { it.copy(quickBarVideoButtons = buttons) }
+                    },
+                    onBack = { screen = AppScreen.SETTINGS },
                 )
 
                 AppScreen.PARITY -> ParityScreen(
