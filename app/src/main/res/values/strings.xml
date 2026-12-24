@@ -62,7 +62,7 @@
     <string name="permission_body">Prisme a besoin de la caméra pour capturer tes photos et vidéos. Rien n’est envoyé sur Internet.</string>
     <string name="permission_grant">Autoriser l’appareil photo</string>
     <string name="permission_open_settings">Ouvrir les réglages système</string>
-    <string name="permission_point_local">Tout reste sur ton Pixel 9</string>
+    <string name="permission_point_local">Tout reste sur ton téléphone</string>
     <string name="permission_point_metadata">Métadonnées supprimées par défaut</string>
     <string name="permission_point_network">Aucun accès réseau</string>
     <string name="permission_open_settings_hint">Tu peux aussi autoriser la caméra dans Réglages Android › Applications › Prisme › Autorisations.</string>
@@ -161,14 +161,14 @@
     <string name="reset_cancel">Annuler</string>
     <string name="reset_done">Réglages réinitialisés</string>
     <string name="location_denied">Position refusée : aucune coordonnée ne sera enregistrée.</string>
-    <string name="setting_parity_title">Parité Pixel Camera</string>
+    <string name="setting_parity_title">Fonctions et parité</string>
     <string name="setting_parity_desc">Ce qui est disponible, planifié ou hors périmètre</string>
     <string name="setting_about_version">Prisme %1$s</string>
     <string name="setting_about_license">Logiciel libre · GPL-3.0 · Sans télémétrie</string>
 
     <!-- Parité -->
-    <string name="parity_title">Parité Pixel Camera</string>
-    <string name="parity_subtitle">Une feuille de route honnête pour le Pixel 9, pas une promesse de clone.</string>
+    <string name="parity_title">Fonctions et parité</string>
+    <string name="parity_subtitle">Une feuille de route honnête pour tous les smartphones Android, sans promesse de clone.</string>
     <string name="parity_available">Implémenté</string>
     <string name="parity_planned">Planifié</string>
     <string name="parity_not_planned">Non prévu</string>
@@ -178,7 +178,7 @@
     <string name="parity_group_privacy">Confidentialité</string>
     <string name="parity_group_gallery">Galerie</string>
     <string name="parity_group_system">Système et services</string>
-    <string name="parity_note_footer">« Implémenté » décrit la version courante ; la validation matérielle sur Pixel 9 reste à faire. Registre détaillé dans docs/PARITY.md.</string>
+    <string name="parity_note_footer">« Implémenté » décrit la version courante ; la validation sur appareil réel reste à faire. Registre détaillé dans docs/PARITY.md et docs/COMPATIBILITY.md.</string>
     <string name="parity_feature_zoom">Zoom 0,5× / 1× / 2× (+ 5× numérique) et réglage précis</string>
     <string name="parity_feature_zoom_note">Paliers logiques CameraX ; maintien d’un palier pour affiner au demi-cercle. Au-delà de 2×, zoom numérique, sans Super Res Zoom.</string>
     <string name="parity_feature_controls">Flash, minuteur, grille et format 4:3 / 1:1 / 16:9</string>
@@ -188,9 +188,9 @@
     <string name="parity_feature_hdr">HDR multi-images et Ultra HDR</string>
     <string name="parity_feature_hdr_note">Nécessite un pipeline de fusion et un format de sortie compatibles.</string>
     <string name="parity_feature_night">Mode Nuit</string>
-    <string name="parity_feature_night_note">Dépend de l’extension Nuit fournie sur Pixel et de sa validation sur GrapheneOS.</string>
+    <string name="parity_feature_night_note">Dépend des extensions caméra fournies par Android et l’appareil.</string>
     <string name="parity_feature_raw">RAW / DNG et photo 50 Mpx</string>
-    <string name="parity_feature_raw_note">À valider avec CameraX 1.7 et le capteur principal du Pixel 9.</string>
+    <string name="parity_feature_raw_note">À valider avec CameraX et le capteur principal de l’appareil.</string>
     <string name="parity_feature_portrait">Portrait et retouche visage</string>
     <string name="parity_feature_portrait_note">Nécessite profondeur ou modèle local ; aucune donnée envoyée.</string>
     <string name="parity_feature_video_basics">Full HD / 4K, son, arrêt par Retour</string>
@@ -208,5 +208,5 @@
     <string name="parity_feature_google_ai">Add Me, Best Take, Magic Editor, Video Boost</string>
     <string name="parity_feature_google_ai_note">Fonctions Google Photos, cloud ou propriétaires.</string>
     <string name="parity_feature_shortcuts">Raccourci écran verrouillé, double appui power, intents média</string>
-    <string name="parity_feature_shortcuts_note">Réservés à l’app caméra système sur GrapheneOS.</string>
+    <string name="parity_feature_shortcuts_note">Réservés à l’app caméra système Android.</string>
 </resources>

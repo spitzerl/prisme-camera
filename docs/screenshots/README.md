@@ -1,6 +1,6 @@
 # Screenshots
 
-Captured on the Android 16 emulator (Pixel 9 profile, API 36, emulated camera) with the current Prisme interface.
+Captured on the Android 16 emulator (API 36, emulated camera) with the current Prisme interface.
 
 | File | Screen |
 |---|---|

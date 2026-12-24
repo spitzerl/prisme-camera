@@ -107,7 +107,7 @@ When the location option is active and a photo is taken, `AndroidLocationSource`
 3. otherwise requests **one** fresh location from the GPS or network provider, with a 2.5 second timeout;
 4. on failure, saves the photo without location.
 
-No continuous listener is registered and no history is kept. Real GPS fix validation on Pixel 9 remains to be done.
+No continuous listener is registered and no history is kept. Real GPS fix validation on a physical device remains to be done.
 
 ### Videos
 
@@ -231,6 +231,6 @@ Expected: `allowBackup` is `false`, `fullBackupContent` is `false`, and `dataExt
 - The actual timing of permission requests (camera, microphone, location).
 - The absence of EXIF, GPS, XMP, comments and thumbnails on a Strict photo at 4:3, 1:1 and 16:9.
 - Expert behavior at 4:3 / 16:9 (EXIF kept) and 1:1 (re-encoded).
-- Real GPS fix in Expert + location mode on Pixel 9.
+- Real GPS fix in Expert + location mode on a physical device.
 - Actual video container contents with `ffprobe`.
 - Gallery scope after reinstall (current installation photos only).

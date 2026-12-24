@@ -23,7 +23,7 @@ class ZoomMathTest {
     }
 
     @Test
-    fun pixelNineRangeGivesMoreTravelToWideAndMainLenses() {
+    fun wideRangeGivesMoreTravelToWideAndMainLenses() {
         val one = ZoomMath.toFraction(1f, 0.5f, 8f)
         val two = ZoomMath.toFraction(2f, 0.5f, 8f)
         val five = ZoomMath.toFraction(5f, 0.5f, 8f)

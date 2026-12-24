@@ -2,7 +2,8 @@ package dev.spitzerl.prisme.camera
 
 /**
  * Watches Camera2 focus metadata and decides when the app should nudge the
- * camera back to continuous autofocus. On Pixel devices the logical camera
+ * camera back to continuous autofocus. On devices with a macro-capable
+ * ultrawide lens, the logical camera
  * switches to the ultrawide lens for close-up macro shots; when the subject
  * moves away, a focused lock or a stuck macro lens can leave the preview
  * blurry until another focus scan is triggered.

@@ -33,9 +33,9 @@ Common scopes: `camera`, `imaging`, `settings`, `privacy`, `ui`, `docs`, `ci`.
 Examples:
 
 ```text
-feat(camera): add Pixel 9 zoom presets
+feat(camera): add zoom presets
 fix(privacy): strip EXIF from filtered exports
-docs(readme): document GrapheneOS installation
+docs(readme): document Android installation
 ```
 
 To use the repository commit template:

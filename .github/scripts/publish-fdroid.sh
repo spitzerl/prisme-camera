@@ -58,7 +58,7 @@ cat > "$FDROID_DIR/config.yml" <<EOF
 repo_url: $REPO_URL
 repo_name: Prisme
 repo_description: >-
-  Prisme — privacy-first camera for Pixel 9 on GrapheneOS. Author: Lucafeine.
+  Prisme — privacy-first Android camera for all smartphones. Author: Lucafeine.
 repo_keyalias: $PRISME_KEY_ALIAS
 keystore: $PRISME_KEYSTORE_PATH
 keystorepass: $PRISME_KEYSTORE_PASSWORD
@@ -104,16 +104,16 @@ cat > "$WORK/index.html" <<EOF
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Prisme</title>
-  <meta name="description" content="Privacy-first Android camera for Pixel 9 on GrapheneOS. Author: Lucafeine.">
+  <meta name="description" content="Privacy-first Android camera for all smartphones. Author: Lucafeine.">
   <meta name="author" content="Lucafeine">
   <meta property="og:title" content="Prisme">
-  <meta property="og:description" content="Privacy-first Android camera for Pixel 9 on GrapheneOS.">
+  <meta property="og:description" content="Privacy-first Android camera for all smartphones.">
   <meta property="og:image" content="$ICON_URL">
   <link rel="icon" href="https://raw.githubusercontent.com/spitzerl/prisme-camera/main/docs/icon.png">
 </head>
 <body>
   <h1>Prisme</h1>
-  <p>Privacy-first Android camera for Pixel 9 on GrapheneOS, by Lucafeine.</p>
+  <p>Privacy-first Android camera for all smartphones, by Lucafeine.</p>
   <p><a href="$APK_URL">Download Prisme $VERSION (APK)</a></p>
   <p><a href="$REPO_URL">F-Droid repository</a> · <a href="https://github.com/spitzerl/prisme-camera/releases/tag/$GITHUB_REF_NAME">GitHub release</a></p>
 </body>

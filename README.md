@@ -2,7 +2,7 @@
   <img src="docs/icon.png" alt="Prisme icon" width="88" height="88">
   <h1>Prisme</h1>
   <p><strong>Photos without traces.</strong><br>
-  A privacy-first Android camera, designed first for the Google Pixel 9 on GrapheneOS,<br>
+  A privacy-first Android camera for all smartphones,<br>
   with a deliberately simple Material 3 Expressive interface.</p>
   <p>
     <a href="https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml"><img src="https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -11,7 +11,7 @@
   </p>
 </div>
 
-> **Status: v0.3.3.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, Night Sight, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
+> **Status: v0.3.3.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
 
 ## What Prisme does
 
@@ -19,20 +19,20 @@
 |---|---|---|
 | **Photo** | CameraX capture, tap-to-focus that keeps metering on the tapped point in continuous AF, automatic macro lens recovery, auto/on/off flash, screen flash on the front camera, 3 s / 10 s timer, grid, front/back switch, optional selfie mirroring | No multi-frame HDR, no computational Night Sight, no RAW/DNG, no 50 MP, no portrait mode |
 | **Format** | 4:3, 1:1 and 16:9, selectable from the viewfinder header or settings. 4:3 and 1:1 are shown between black bars; photos are cropped to the chosen ratio (1:1 is center-cropped) | 16:9 lets controls overlay the bottom of the viewfinder over a legibility gradient |
-| **Zoom** | 0.5× / 1× / 2× / 5× presets depending on the exposed range, pinch-to-zoom on the viewfinder. **Long-press a preset and drag horizontally**: a half-circle dial appears for precise logarithmic zoom adjustment (scroll direction is inverted relative to finger travel) | Above 2×, zoom is digital without Super Res Zoom |
+| **Zoom** | 0.5× / 1× / 2× / 5× presets depending on the exposed range, pinch-to-zoom on the viewfinder. **Long-press a preset and drag horizontally**: a half-circle dial appears for precise logarithmic zoom adjustment (scroll direction is inverted relative to finger travel) | Above 2×, zoom is digital without computational zoom |
 | **Gallery** | The bottom-left thumbnail shows the latest photo and opens a read-only gallery of photos taken with Prisme (thumbnail grid, full-screen viewer) | No editing, no filters, no built-in sharing; after reinstalling, only photos created by the new installation are listed (no media library permission) |
 | **Video** | Full HD or 4K recording depending on the lens, with or without audio, recording timer, stop button or Back | No 4K60, no slow motion, no HDR video, no video metadata scrubbing |
 | **Stabilization** | Electronic stabilization is only active in Video mode; optical stabilization follows the app setting | Preview stabilization is intentionally disabled in photo mode to keep zoom and pan responsive |
 | **Privacy** | **Strict** mode by default (photo re-encoded without EXIF/GPS/XMP), opt-in **Expert** mode, location only in Expert mode with permission, no network permission | Videos keep container metadata; in Expert mode, 1:1 crops are re-encoded and lose EXIF |
 | **Interface** | Material 3 Expressive, Material You dynamic colors, light/dark/system theme, Manrope, quick header for **ratio, flash and timer** (menus below the bar), **Full HD / 4K** toggle in Video mode, `Photo · Video` modes | UI strings are currently French-only; portrait orientation locked |
 | **Storage** | MediaStore: `Pictures/Prisme` for photos, `Movies/Prisme` for videos. No broad storage permission | Files remain readable by other apps with media access |
-| **Devices** | Works on **Android 13 and newer** (API 33 minimum). Reference target: **Pixel 9** on GrapheneOS | Full Pixel 9 hardware validation is still in progress; on other devices (Redmi, etc.), image output, video quality and zoom ranges depend on hardware and vendor HAL |
+| **Devices** | Works on **Android 13 and newer** (API 33 minimum) across smartphones. CameraX uses the logical camera and adapts to the lenses exposed by the device; see [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) for device-specific notes | Image output, video quality, zoom ranges, macro switching and stabilization depend on hardware and vendor HAL |
 
 ### What Prisme does not try to do
 
-- **No Pixel Camera clone.** Google/cloud features (Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens, cloud backup) are out of scope.
-- **No Super Res Zoom.** 0.5× / 1× / 2× presets rely on Pixel 9 sensors; beyond that, zoom is digital and no Google-equivalent quality is claimed.
-- **No system camera takeover.** On GrapheneOS, media capture intents and the lock-screen camera shortcut stay controlled by the system camera app. A third-party APK cannot claim them.
+- **No proprietary camera-app clone.** Google/cloud features (Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens, cloud backup) are out of scope.
+- **No computational zoom.** 0.5× / 1× / 2× presets rely on the lenses exposed by the device; beyond that, zoom is digital and no equivalent computational-zoom quality is claimed. Device-specific zoom behavior is documented in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
+- **No system camera takeover.** On Android, media capture intents and the lock-screen camera shortcut stay controlled by the system camera app. A third-party APK cannot claim them.
 - **No network.** The app declares neither `INTERNET` nor `ACCESS_NETWORK_STATE` (explicitly removed from the merged manifest).
 
 ## Privacy
@@ -93,7 +93,7 @@ app/src/main/java/dev/spitzerl/prisme/
 
 Key choices:
 
-- **CameraX `1.7.0`** for the viewfinder, `ImageCapture` and `VideoCapture`; no fork of GrapheneOS Camera.
+- **CameraX `1.7.0`** for the viewfinder, `ImageCapture` and `VideoCapture`; no fork of a vendor camera app.
 - **Controlled photo pipeline**: capture arrives in memory, goes through `PhotoProcessor`, then is written to MediaStore. Strict mode guarantees EXIF-free re-encoding; 1:1 cropping is centered after orientation.
 - **Focus and lens recovery**: tap-to-focus releases its one-shot AF lock as soon as the scan completes and keeps metering on the tapped point in continuous AF. `AutoFocusRecovery` watches Camera2 metadata to release stale locks and recover a macro-stuck ultrawide lens.
 - **Tested geometry**: `PreviewLayout.frame(...)` places the 4:3 / 1:1 viewfinder between bars and lets 16:9 extend under controls. `ZoomMath.toFraction` / `fromFraction` convert between zoom ratio and 0..1 position on the half-circle.
@@ -188,12 +188,14 @@ F-Droid verifies the index with the repository signing key and automatically off
 
 Prisme is compatible with Orion Store: the signed APK is published in GitHub releases as `Prisme-X.Y.Z.apk` (single universal APK) and the GitHub Pages pages expose a direct link to the APK. To add it manually in Orion, use the GitHub repository URL `https://github.com/spitzerl/prisme-camera` or the F-Droid repository URL `https://spitzerl.github.io/prisme-camera/fdroid/repo`.
 
-### Installing on GrapheneOS
+### Installing on Android
 
 1. Install the APK with `adb install` or from a file manager.
 2. Open Prisme and allow camera access.
-3. Prisme remains an ordinary app: GrapheneOS's system camera still handles capture requests from other apps. For regular photography, launch Prisme from the app drawer or a home-screen shortcut.
+3. Prisme remains an ordinary app: the system camera still handles capture requests from other apps. For regular photography, launch Prisme from the app drawer or a home-screen shortcut.
 4. Expert mode and location are off by default; no network connection is possible.
+
+Device-specific behavior (logical camera, zoom presets, macro switching, stabilization, 4K, system shortcuts) is documented in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
 
 ## Tests and verification
 
@@ -204,7 +206,7 @@ Prisme is compatible with Orion Store: the signed APK is published in GitHub rel
 | Check | Result |
 |---|---|
 | `AppSettingsTest` (defaults, location forced off in Strict, Expert modes, ratios) | ✅ |
-| `ZoomMathTest` (bounds, round-trip, Pixel 9 range, clamping, degenerate range) | ✅ |
+| `ZoomMathTest` (bounds, round-trip, wide zoom range, clamping, degenerate range) | ✅ |
 | `ZoomWheelDragTest` (adaptive gain, speed, sensitivity, drag direction) | ✅ |
 | `ZoomRulerTest` (ticks, presets, major ticks, inverted range) | ✅ |
 | `PreviewLayoutTest` (4:3/1:1 black bars, 16:9, short screens, unmeasured bars) | ✅ |
@@ -213,19 +215,19 @@ Prisme is compatible with Orion Store: the signed APK is published in GitHub rel
 | `lintDebug` | ⚠️ CameraX 1.7 Camera2Interop opt-in/deprecation migration pending |
 | `assembleDebug` / `assembleRelease` | ✅ |
 | Merged manifest: `INTERNET` and `ACCESS_NETWORK_STATE` absent | ✅ verified with `aapt2` |
-| Android 16 emulator (Pixel 9 profile, API 36, emulated camera): 4:3 viewfinder with black bars, 1:1, 16:9, ratio button cycle | ✅ visually and via screenshot analysis |
+| Android 16 emulator (API 36, emulated camera): 4:3 viewfinder with black bars, 1:1, 16:9, ratio button cycle | ✅ visually and via screenshot analysis |
 | Emulator: 1:1 Strict photo, 1392×1392, 0 EXIF tags | ✅ verified (`exifread`) |
 | Emulator: Expert mode at 4:3 keeps EXIF; at 1:1, crop is re-encoded without EXIF | ✅ verified (`exifread`) |
 | Emulator: long-press preset → half-circle, drag 1× → 2.1×, dismiss on release, 2× preset highlighted | ✅ visually verified |
 | Emulator: read-only gallery with 3 thumbnails and full-screen viewer | ✅ visually verified |
 | Emulator: 16:9 Video mode, recording with audio, MP4 file created | ✅ verified |
 | Video: container tags (`creation_time`, etc.) present | ✅ observed — documented limitation, scrubbing planned |
-| Pixel 9 / GrapheneOS hardware validation | ⏳ in progress |
+| Physical-device hardware validation (lenses, zoom, stabilization) | ⏳ in progress; device notes in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) |
 | Real geolocation (GPS fix) | ⏳ permission tested; GPS fix not validated on emulator |
 
 GitHub Actions CI runs unit tests, lint and the debug APK build on every pull request.
 
-### Pixel 9 validation checklist
+### Device validation checklist
 
 - [x] First launch: home screen, camera permission requested only after user action. *(emulator)*
 - [x] Header: settings, flash, timer and ratio; no filter button. *(emulator)*
@@ -235,10 +237,10 @@ GitHub Actions CI runs unit tests, lint and the debug APK build on every pull re
 - [x] Gallery: latest photo thumbnail, read-only grid, full-screen viewer. *(emulator)*
 - [x] Video with audio, stop button, file readable by `ffprobe`. *(emulator)*
 - [x] Light/dark/system theme, dynamic colors, settings without a filter section. *(emulator)*
-- [x] Tap-to-focus: release AF lock quickly, keep metering on the tapped point in continuous AF. *(Pixel 9)*
-- [x] Physical lens detection and macro recovery hook. *(Pixel 9)*
-- [ ] Real 0.5× / 1× / 2× presets, ultrawide switch and macro lens switching back. **To confirm on Pixel 9.**
-- [ ] Sensor quality and real 4K video. **To confirm on Pixel 9.**
+- [x] Tap-to-focus: release AF lock quickly, keep metering on the tapped point in continuous AF. *(physical device)*
+- [x] Physical lens detection and macro recovery hook. *(physical device)*
+- [ ] Real 0.5× / 1× / 2× presets, ultrawide switch and macro lens switching back. **To confirm on physical devices.**
+- [ ] Sensor quality and real 4K video. **To confirm on physical devices.**
 - [ ] Expert mode + location: coordinates added after permission. **Permission tested; real GPS fix to confirm.**
 - [ ] Airplane mode: full flow without errors. **To redo on device.**
 - [ ] Large font size and TalkBack on viewfinder and half-circle. **To redo on device.**
@@ -278,8 +280,8 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for details and the pull request checkl
 |---|---|
 | **v0.1 — foundation** | Photo/video camera, privacy, settings, Material 3 Expressive |
 | **v0.2 — simplified viewfinder** | Filters and studio removed, 4:3 / 1:1 / 16:9 formats with black bars, precision zoom half-circle, read-only gallery |
-| **v0.3 — Pixel 9** | Hardware validation, focus/lens recovery, stabilization tuning, Night mode via extension or dedicated pipeline, video metadata scrubbing through remuxing |
-| **Later** | RAW/DNG, 50 MP photos, 4K60, local portrait mode, 2×–8× computational zoom, other Pixel devices in tiers |
+| **v0.3 — device tuning** | Hardware validation, focus/lens recovery, stabilization tuning, Night mode via extension or dedicated pipeline, video metadata scrubbing through remuxing |
+| **Later** | RAW/DNG, 50 MP photos, 4K60, local portrait mode, 2×–8× computational zoom, broader device-specific tuning |
 
 Computational features are goals, not date commitments. The detailed register with status and rationale for each feature is in [`docs/PARITY.md`](docs/PARITY.md).
 
@@ -290,4 +292,4 @@ Computational features are goals, not date commitments. The detailed register wi
 - **Manrope font**: © The Manrope Project Authors, SIL Open Font License 1.1 — see [`licenses/OFL-Manrope.txt`](licenses/OFL-Manrope.txt).
 - **AndroidX, CameraX, Material Components, Media3**: Apache License 2.0.
 - **Material Icons**: Apache License 2.0.
-- Prisme uses no code, model, asset or trademark from Pixel Camera / Google Camera. Google, Pixel, Pixel Camera, GrapheneOS and Material names are used descriptively.
+- Prisme uses no code, model, asset or trademark from third-party camera apps. Google, Android and Material names are used descriptively.
