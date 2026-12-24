@@ -56,9 +56,9 @@ cp "$APK" "$FDROID_DIR/repo/$APK_LINK"
 printf 'config.yml\n' > "$FDROID_DIR/.gitignore"
 cat > "$FDROID_DIR/config.yml" <<EOF
 repo_url: $REPO_URL
-repo_name: Prisme (dépôt officieux)
+repo_name: Prisme
 repo_description: >-
-  Dépôt F-Droid auto-hébergé de Prisme, appareil photo privé pour GrapheneOS.
+  Prisme — privacy-first camera for Pixel 9 on GrapheneOS. Author: Lucafeine.
 repo_keyalias: $PRISME_KEY_ALIAS
 keystore: $PRISME_KEYSTORE_PATH
 keystorepass: $PRISME_KEYSTORE_PASSWORD
@@ -72,14 +72,23 @@ chmod 600 "$FDROID_DIR/config.yml"
 
 (cd "$FDROID_DIR" && fdroid update)
 
-# Add a direct APK link to the repository landing page so Orion Store (WEB/Orbit
-# import of this repository URL) can resolve and install the latest release.
-python3 - "$FDROID_DIR/repo/index.html" "$APK_LINK" "$VERSION" <<'PYPAGE'
+# Add metadata and an absolute APK link to both landing pages so Orion Store
+# (WEB/Orbit import, with or without trailing slash) resolves and downloads the
+# latest release correctly.
+ICON_URL="https://raw.githubusercontent.com/spitzerl/prisme-camera/main/docs/icon.png"
+APK_URL="${REPO_URL}/${APK_LINK}"
+python3 - "$FDROID_DIR/repo/index.html" "$APK_URL" "$VERSION" "$ICON_URL" <<'PYPAGE'
 import sys
-path, apk, version = sys.argv[1:4]
+path, apk_url, version, icon_url = sys.argv[1:5]
 html = open(path, encoding="utf-8").read()
-link = f'<p><a href="{apk}">Télécharger Prisme {version} (APK)</a></p>\n'
-if apk not in html:
+meta = (
+    f'<meta name="author" content="Lucafeine">\n'
+    f'<meta property="og:image" content="{icon_url}">\n'
+)
+if 'name="author"' not in html:
+    html = html.replace("</head>", meta + "</head>", 1)
+link = f'<p><a href="{apk_url}">Download Prisme {version} (APK)</a></p>\n'
+if apk_url not in html:
     marker = '<div id="intro">'
     if marker in html:
         html = html.replace(marker, marker + "\n" + link, 1)
@@ -90,19 +99,23 @@ PYPAGE
 
 cat > "$WORK/index.html" <<EOF
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Prisme</title>
-  <meta name="description" content="Caméra Android privée pour GrapheneOS et Pixel 9, sans réseau ni traces.">
-  <link rel="icon" href="fdroid/repo/icons/icon.png">
+  <meta name="description" content="Privacy-first Android camera for Pixel 9 on GrapheneOS. Author: Lucafeine.">
+  <meta name="author" content="Lucafeine">
+  <meta property="og:title" content="Prisme">
+  <meta property="og:description" content="Privacy-first Android camera for Pixel 9 on GrapheneOS.">
+  <meta property="og:image" content="$ICON_URL">
+  <link rel="icon" href="https://raw.githubusercontent.com/spitzerl/prisme-camera/main/docs/icon.png">
 </head>
 <body>
   <h1>Prisme</h1>
-  <p>Caméra Android privée, pensée pour le Google Pixel 9 sous GrapheneOS.</p>
-  <p><a href="fdroid/repo/$APK_LINK">Télécharger Prisme $VERSION (APK)</a></p>
-  <p><a href="$REPO_URL">Dépôt F-Droid</a> · <a href="https://github.com/spitzerl/prisme-camera/releases/tag/$GITHUB_REF_NAME">Release GitHub</a></p>
+  <p>Privacy-first Android camera for Pixel 9 on GrapheneOS, by Lucafeine.</p>
+  <p><a href="$APK_URL">Download Prisme $VERSION (APK)</a></p>
+  <p><a href="$REPO_URL">F-Droid repository</a> · <a href="https://github.com/spitzerl/prisme-camera/releases/tag/$GITHUB_REF_NAME">GitHub release</a></p>
 </body>
 </html>
 EOF

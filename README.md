@@ -285,6 +285,7 @@ Computational features are goals, not date commitments. The detailed register wi
 
 ## License and credits
 
+- **Author**: Lucafeine.
 - **Code**: [GPL-3.0-or-later](LICENSE).
 - **Manrope font**: © The Manrope Project Authors, SIL Open Font License 1.1 — see [`licenses/OFL-Manrope.txt`](licenses/OFL-Manrope.txt).
 - **AndroidX, CameraX, Material Components, Media3**: Apache License 2.0.
