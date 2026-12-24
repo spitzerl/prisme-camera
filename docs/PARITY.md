@@ -2,7 +2,7 @@
 
 This register describes what Prisme supports, plans or excludes compared with mainstream Android camera apps (Google Camera as a common reference). It serves as a reference for the interface, documentation and scope decisions.
 
-- **Prisme**: version 0.3.4 (`dev.spitzerl.prisme`), in development.
+- **Prisme**: version 0.3.5 (`dev.spitzerl.prisme`), in development.
 - **Devices**: any Android 13+ smartphone. Hardware capabilities vary by model; device-specific notes live in [`docs/COMPATIBILITY.md`](COMPATIBILITY.md).
 - **Comparison**: Google Camera and other mainstream Android camera apps as they generally work. Exact behavior varies with app version, Android distribution and settings; the descriptions below are indicative and not contractual.
 
@@ -117,7 +117,7 @@ The following features are **not planned**. They rely on Google services, accoun
 
 | Item | Reference |
 |---|---|
-| Prisme | 0.3.4, `versionCode` 7, `dev.spitzerl.prisme` |
+| Prisme | 0.3.5, `versionCode` 8, `dev.spitzerl.prisme` |
 | Device | Any Android 13+ smartphone |
 | OS | Android 13+ (API 33+) and vendor distribution — build to record |
 | Reference camera app | Default camera app installed on the test device — to record |
