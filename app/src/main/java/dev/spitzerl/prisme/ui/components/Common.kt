@@ -27,28 +27,33 @@ import androidx.compose.ui.unit.dp
 import dev.spitzerl.prisme.R
 
 @Composable
-fun PrismeSectionCard(
-    title: String,
+fun PrismeSectionHeader(
+    text: String,
     modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 8.dp),
+    )
+}
+
+@Composable
+fun PrismeMenuCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp, bottom = 10.dp),
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = color,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            content = content,
         )
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                content = content,
-            )
-        }
     }
 }
 

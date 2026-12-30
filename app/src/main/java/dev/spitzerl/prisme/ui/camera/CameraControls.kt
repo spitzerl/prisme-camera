@@ -18,6 +18,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -36,13 +37,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Cameraswitch
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.FlashAuto
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -50,7 +50,6 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -102,7 +101,10 @@ import dev.spitzerl.prisme.settings.PhotoRatio
 import dev.spitzerl.prisme.settings.QuickBarButton
 import dev.spitzerl.prisme.settings.TimerSetting
 import dev.spitzerl.prisme.settings.VideoQuality
+import dev.spitzerl.prisme.ui.components.icon
+import dev.spitzerl.prisme.ui.components.label
 import dev.spitzerl.prisme.ui.components.labelRes
+import dev.spitzerl.prisme.ui.components.title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -116,6 +118,7 @@ internal fun CameraTopBar(
     ratio: PhotoRatio,
     privacy: PhotoPrivacy,
     hdrEnabled: Boolean,
+    stabilizationEnabled: Boolean,
     flashAvailable: Boolean,
     videoQuality: VideoQuality,
     audioEnabled: Boolean,
@@ -127,11 +130,14 @@ internal fun CameraTopBar(
     onCycleFlash: () -> Unit,
     onCycleTimer: () -> Unit,
     onCyclePrivacy: () -> Unit,
+    onOpenSetting: (QuickBarButton) -> Unit,
     onToggleHdr: () -> Unit,
+    onToggleStabilization: () -> Unit,
     onToggleAudio: () -> Unit,
     onCycleVideoQuality: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onLight = LocalCameraLightBackground.current
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -167,6 +173,7 @@ internal fun CameraTopBar(
                                 contentDescription = stringResource(R.string.cd_ratio, ratioLabel),
                                 enabled = enabled,
                                 onClick = onCycleRatio,
+                                onLongClick = { onOpenSetting(QuickBarButton.RATIO) },
                             )
                         }
 
@@ -178,6 +185,7 @@ internal fun CameraTopBar(
                                 active = flash != FlashSetting.AUTO,
                                 enabled = enabled,
                                 onClick = onCycleFlash,
+                                onLongClick = { onOpenSetting(QuickBarButton.FLASH) },
                             )
                         }
 
@@ -189,6 +197,7 @@ internal fun CameraTopBar(
                                 active = timer != TimerSetting.OFF,
                                 enabled = enabled,
                                 onClick = onCycleTimer,
+                                onLongClick = { onOpenSetting(QuickBarButton.TIMER) },
                             )
                         }
 
@@ -203,16 +212,42 @@ internal fun CameraTopBar(
                                 active = hdrEnabled,
                                 enabled = enabled,
                                 onClick = onToggleHdr,
+                                onLongClick = { onOpenSetting(QuickBarButton.HDR) },
                             )
                         }
 
                         QuickBarButton.PRIVACY -> {
+                            val privacyColor = when (privacy) {
+                                PhotoPrivacy.ANONYMOUS -> null
+                                PhotoPrivacy.DEVICE -> if (onLight) CameraAccentOnLight else CameraAccent
+                                PhotoPrivacy.DEVICE_LOCATION -> if (onLight) CameraWarnOnLight else CameraWarm
+                            }
                             QuickButton(
                                 icon = privacy.icon(),
                                 label = privacy.label(),
-                                contentDescription = stringResource(R.string.cd_privacy, privacy.label()),
+                                contentDescription = stringResource(R.string.cd_privacy, privacy.title()),
+                                active = privacy != PhotoPrivacy.ANONYMOUS,
+                                activeColor = privacyColor,
                                 enabled = enabled,
                                 onClick = onCyclePrivacy,
+                                onLongClick = { onOpenSetting(QuickBarButton.PRIVACY) },
+                            )
+                        }
+
+                        QuickBarButton.STABILIZATION -> {
+                            QuickButton(
+                                icon = Icons.Rounded.CenterFocusStrong,
+                                label = stringResource(
+                                    if (stabilizationEnabled) R.string.stabilization_on else R.string.stabilization_off,
+                                ),
+                                contentDescription = stringResource(
+                                    R.string.cd_stabilization,
+                                    stringResource(if (stabilizationEnabled) R.string.state_on else R.string.state_off),
+                                ),
+                                active = stabilizationEnabled,
+                                enabled = enabled,
+                                onClick = onToggleStabilization,
+                                onLongClick = { onOpenSetting(QuickBarButton.STABILIZATION) },
                             )
                         }
 
@@ -224,6 +259,7 @@ internal fun CameraTopBar(
                                 active = audioEnabled,
                                 enabled = enabled,
                                 onClick = onToggleAudio,
+                                onLongClick = { onOpenSetting(QuickBarButton.AUDIO) },
                             )
                         }
 
@@ -238,6 +274,7 @@ internal fun CameraTopBar(
                                 active = videoQuality == VideoQuality.UHD,
                                 enabled = enabled,
                                 onClick = onCycleVideoQuality,
+                                onLongClick = { onOpenSetting(QuickBarButton.QUALITY) },
                             )
                         }
                     }
@@ -253,14 +290,16 @@ private fun QuickButton(
     contentDescription: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     active: Boolean = false,
+    activeColor: Color? = null,
 ) {
     val onLight = LocalCameraLightBackground.current
     val ink = if (onLight) CameraInk else CameraWhite
     val accent = if (onLight) CameraAccentOnLight else CameraAccent
     val tint by animateColorAsState(
-        targetValue = if (active) accent else ink,
+        targetValue = if (active) activeColor ?: accent else ink,
         label = "quickTint",
     )
     val alpha = if (enabled) 1f else 0.4f
@@ -269,7 +308,14 @@ private fun QuickButton(
             .controlRotation()
             .defaultMinSize(minWidth = 60.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = null,
+                onLongClickLabel = if (onLongClick != null) stringResource(R.string.cd_open_setting) else null,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
             .semantics { this.contentDescription = contentDescription }
             .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -292,21 +338,6 @@ private fun QuickButton(
     }
 }
 
-
-internal fun PhotoPrivacy.icon(): ImageVector = when (this) {
-    PhotoPrivacy.ANONYMOUS -> Icons.Rounded.VisibilityOff
-    PhotoPrivacy.DEVICE -> Icons.Rounded.PhoneAndroid
-    PhotoPrivacy.DEVICE_LOCATION -> Icons.Rounded.LocationOn
-}
-
-@Composable
-internal fun PhotoPrivacy.label(): String = stringResource(
-    when (this) {
-        PhotoPrivacy.ANONYMOUS -> R.string.privacy_anonymous
-        PhotoPrivacy.DEVICE -> R.string.privacy_device
-        PhotoPrivacy.DEVICE_LOCATION -> R.string.privacy_location
-    },
-)
 
 @Composable
 private fun RecordingPill(

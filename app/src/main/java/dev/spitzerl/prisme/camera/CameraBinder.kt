@@ -45,6 +45,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
+import dev.spitzerl.prisme.R
 import dev.spitzerl.prisme.data.DocumentTreeStorage
 import dev.spitzerl.prisme.privacy.CapturePayload
 import dev.spitzerl.prisme.settings.FlashSetting
@@ -491,7 +492,7 @@ class CameraBinder(
 
     @SuppressLint("MissingPermission")
     suspend fun takePhoto(flash: FlashSetting): CapturePayload {
-        val capture = imageCapture ?: error("La photo n'est pas disponible dans ce mode")
+        val capture = imageCapture ?: error(context.getString(R.string.error_photo_unavailable))
         capture.flashMode = flash.toCameraX()
         return withContext(Dispatchers.Main.immediate) {
             suspendCancellableCoroutine { continuation ->
@@ -524,7 +525,7 @@ class CameraBinder(
         onError: (String) -> Unit,
     ) {
         val capture = videoCapture ?: run {
-            onError("La vidéo n'est pas disponible dans ce mode")
+            onError(context.getString(R.string.error_video_unavailable))
             return
         }
         if (recording != null) return
@@ -580,7 +581,7 @@ class CameraBinder(
                             temp?.delete()
                             runCatching { context.contentResolver.delete(event.outputResults.outputUri, null, null) }
                             temp?.let { runCatching { it.delete() } }
-                            onError("Enregistrement interrompu (code ${event.error})")
+                            onError(context.getString(R.string.error_recording_interrupted, event.error))
                         }
 
                         temp != null && folderUri != null -> {
@@ -598,7 +599,7 @@ class CameraBinder(
                                 mainExecutor.execute {
                                     result.fold(
                                         onSuccess = onSaved,
-                                        onFailure = { onError("Vidéo : ${it.message ?: "erreur inconnue"}") },
+                                        onFailure = { onError(it.message ?: context.getString(R.string.error_unknown)) },
                                     )
                                 }
                             }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.FlashOn
@@ -157,10 +158,14 @@ fun QuickBarScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    itemsIndexed(items, key = { _, button -> button.name }) { index, button ->
+                    itemsIndexed(
+                        items = items,
+                        key = { _, button -> button.name },
+                        contentType = { _, _ -> "quick_bar_row" },
+                    ) { index, button ->
                         val dragLabel = stringResource(R.string.quick_bar_drag_cd, button.title())
                         val moveUpLabel = stringResource(R.string.quick_bar_move_up)
                         val moveDownLabel = stringResource(R.string.quick_bar_move_down)
@@ -250,7 +255,7 @@ fun QuickBarScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .height(52.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.medium,
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
@@ -263,7 +268,10 @@ fun QuickBarScreen(
     }
 
     if (showAddSheet) {
-        ModalBottomSheet(onDismissRequest = { showAddSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showAddSheet = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
             AddButtonsSheet(
                 available = QuickBarButton.entries.filter { it.appliesTo(isVideo) && it !in items },
                 onAdd = { button ->
@@ -286,8 +294,9 @@ private fun QuickBarRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shape = MaterialTheme.shapes.medium
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = shape,
         color = if (dragging) {
             MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
@@ -303,7 +312,7 @@ private fun QuickBarRow(
                 scaleX = scale
                 scaleY = scale
                 shadowElevation = if (dragging) 18.dp.toPx() else 0f
-                shape = RoundedCornerShape(18.dp)
+                this.shape = shape
                 clip = true
             },
     ) {
@@ -433,6 +442,7 @@ private fun QuickBarButton.icon(): ImageVector = when (this) {
     QuickBarButton.TIMER -> Icons.Rounded.Timer
     QuickBarButton.HDR -> Icons.Rounded.HdrOn
     QuickBarButton.PRIVACY -> Icons.Rounded.VisibilityOff
+    QuickBarButton.STABILIZATION -> Icons.Rounded.CenterFocusStrong
     QuickBarButton.AUDIO -> Icons.Rounded.Mic
     QuickBarButton.QUALITY -> Icons.Rounded.HighQuality
 }
@@ -445,6 +455,7 @@ private fun QuickBarButton.title(): String = stringResource(
         QuickBarButton.TIMER -> R.string.quick_bar_button_timer
         QuickBarButton.HDR -> R.string.quick_bar_button_hdr
         QuickBarButton.PRIVACY -> R.string.quick_bar_button_privacy
+        QuickBarButton.STABILIZATION -> R.string.quick_bar_button_stabilization
         QuickBarButton.AUDIO -> R.string.quick_bar_button_audio
         QuickBarButton.QUALITY -> R.string.quick_bar_button_quality
     },

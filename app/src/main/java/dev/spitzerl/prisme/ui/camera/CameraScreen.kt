@@ -99,12 +99,16 @@ import dev.spitzerl.prisme.camera.toCameraXAspectRatio
 import dev.spitzerl.prisme.core.AppContainer
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.FlashSetting
-import dev.spitzerl.prisme.settings.MetadataMode
 import dev.spitzerl.prisme.settings.PhotoPrivacy
 import dev.spitzerl.prisme.settings.PhotoRatio
+import dev.spitzerl.prisme.settings.QuickBarButton
 import dev.spitzerl.prisme.settings.TimerSetting
-import dev.spitzerl.prisme.settings.photoPrivacy
 import dev.spitzerl.prisme.settings.VideoQuality
+import dev.spitzerl.prisme.settings.photoPrivacy
+import dev.spitzerl.prisme.settings.withPhotoPrivacy
+import dev.spitzerl.prisme.ui.components.LOCATION_PERMISSIONS
+import dev.spitzerl.prisme.ui.components.confirmationRes
+import dev.spitzerl.prisme.ui.components.hasLocationPermission
 import dev.spitzerl.prisme.ui.components.next
 import dev.spitzerl.prisme.ui.gallery.GallerySheet
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +123,7 @@ fun CameraScreen(
     container: AppContainer,
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (QuickBarButton?) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -174,7 +178,7 @@ private fun CameraContent(
     container: AppContainer,
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (QuickBarButton?) -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -318,7 +322,8 @@ private fun CameraContent(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { result ->
         if (result.values.any { it }) {
-            onUpdateSettings { it.copy(metadataMode = MetadataMode.EXPERT, saveLocation = true) }
+            onUpdateSettings { it.withPhotoPrivacy(PhotoPrivacy.DEVICE_LOCATION) }
+            showMessage(resources.getString(R.string.privacy_changed_location))
         } else {
             onUpdateSettings { it.copy(saveLocation = false) }
             showMessage(resources.getString(R.string.location_denied))
@@ -345,7 +350,7 @@ private fun CameraContent(
                 binder.takePhoto(if (useScreenFlash) FlashSetting.OFF else capturedSettings.flash)
             } catch (error: Exception) {
                 isCapturing = false
-                showMessage(resources.getString(R.string.capture_error, error.message ?: "erreur inconnue"))
+                showMessage(resources.getString(R.string.capture_error, error.message ?: resources.getString(R.string.error_unknown)))
                 return@launch
             } finally {
                 if (useScreenFlash) screenFlashOn = false
@@ -377,7 +382,7 @@ private fun CameraContent(
                     }
                 } catch (error: Exception) {
                     withContext(Dispatchers.Main) {
-                        showMessage(resources.getString(R.string.capture_error, error.message ?: "erreur inconnue"))
+                        showMessage(resources.getString(R.string.capture_error, error.message ?: resources.getString(R.string.error_unknown)))
                     }
                 }
             }
@@ -482,35 +487,22 @@ private fun CameraContent(
             )
         }
     }
-    val cyclePrivacy: () -> Unit = {
-        when (settings.photoPrivacy.next()) {
-            PhotoPrivacy.ANONYMOUS -> onUpdateSettings {
-                it.copy(metadataMode = MetadataMode.STRICT, saveLocation = false)
+    val applyPrivacy: (PhotoPrivacy) -> Unit = { privacy ->
+        when {
+            privacy == settings.photoPrivacy -> Unit
+
+            privacy == PhotoPrivacy.DEVICE_LOCATION && !context.hasLocationPermission() -> {
+                locationPermissionLauncher.launch(LOCATION_PERMISSIONS)
             }
 
-            PhotoPrivacy.DEVICE -> onUpdateSettings {
-                it.copy(metadataMode = MetadataMode.EXPERT, saveLocation = false)
-            }
-
-            PhotoPrivacy.DEVICE_LOCATION -> {
-                val granted = listOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                ).any {
-                    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-                }
-                if (granted) {
-                    onUpdateSettings { it.copy(metadataMode = MetadataMode.EXPERT, saveLocation = true) }
-                } else {
-                    locationPermissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION,
-                        ),
-                    )
-                }
+            else -> {
+                onUpdateSettings { it.withPhotoPrivacy(privacy) }
+                showMessage(resources.getString(privacy.confirmationRes()))
             }
         }
+    }
+    val cyclePrivacy: () -> Unit = {
+        applyPrivacy(settings.photoPrivacy.next())
     }
     val toggleAudio: () -> Unit = {
         onUpdateSettings { it.copy(recordAudio = !it.recordAudio) }
@@ -663,13 +655,18 @@ private fun CameraContent(
                     },
                     privacy = settings.photoPrivacy,
                     hdrEnabled = settings.hdrEnabled,
+                    stabilizationEnabled = settings.imageStabilization,
                     flashAvailable = facing == LensFacing.FRONT || capabilities.hasFlash,
-                    onOpenQuickSettings = onOpenSettings,
+                    onOpenQuickSettings = { onOpenSettings(null) },
                     onCycleRatio = cycleRatio,
                     onCycleFlash = cycleFlash,
                     onCycleTimer = cycleTimer,
                     onCyclePrivacy = cyclePrivacy,
+                    onOpenSetting = { button -> onOpenSettings(button) },
                     onToggleHdr = { onUpdateSettings { it.copy(hdrEnabled = !it.hdrEnabled) } },
+                    onToggleStabilization = {
+                        onUpdateSettings { it.copy(imageStabilization = !it.imageStabilization) }
+                    },
                     onToggleAudio = toggleAudio,
                     onCycleVideoQuality = cycleVideoQuality,
                 )

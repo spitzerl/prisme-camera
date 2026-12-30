@@ -41,7 +41,7 @@ enum class AppIconOption { PRISM, CAMERA }
 /** Range offered by the zoom wheel sensitivity slider; 1 is the default feel. */
 val ZOOM_SENSITIVITY_RANGE = 0.5f..2f
 
-/** Quick privacy level of a photo, cycled from the viewfinder. */
+/** Privacy level of a photo, chosen from the viewfinder or settings. */
 enum class PhotoPrivacy {
     /** Strict: no metadata at all, the photo is re-encoded. */
     ANONYMOUS,
@@ -62,6 +62,7 @@ enum class QuickBarButton(val photo: Boolean, val video: Boolean) {
     TIMER(photo = true, video = false),
     HDR(photo = true, video = false),
     PRIVACY(photo = true, video = false),
+    STABILIZATION(photo = true, video = true),
     AUDIO(photo = false, video = true),
     QUALITY(photo = false, video = true);
 
@@ -112,6 +113,20 @@ val AppSettings.photoPrivacy: PhotoPrivacy
         effectiveLocationEnabled -> PhotoPrivacy.DEVICE_LOCATION
         else -> PhotoPrivacy.DEVICE
     }
+
+/** Maps a privacy choice back to the stored metadata mode. */
+val PhotoPrivacy.metadataMode: MetadataMode
+    get() = if (this == PhotoPrivacy.ANONYMOUS) MetadataMode.STRICT else MetadataMode.EXPERT
+
+/** Whether the choice attaches GPS coordinates to photos. */
+val PhotoPrivacy.usesLocation: Boolean
+    get() = this == PhotoPrivacy.DEVICE_LOCATION
+
+/** Applies a complete privacy choice, forcing location off for Strict and Expert. */
+fun AppSettings.withPhotoPrivacy(privacy: PhotoPrivacy): AppSettings = copy(
+    metadataMode = privacy.metadataMode,
+    saveLocation = privacy.usesLocation,
+)
 
 /**
  * Single source of truth for every user-facing preference. Defaults are the

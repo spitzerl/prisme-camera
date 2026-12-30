@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.MediaStore
+import dev.spitzerl.prisme.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -43,12 +44,12 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = resolver.insert(collection, values) ?: throw IOException("Impossible de créer le média")
+        val uri = resolver.insert(collection, values) ?: throw IOException(appContext.getString(R.string.error_create_media))
         try {
             resolver.openOutputStream(uri)?.use { stream ->
                 stream.write(jpeg)
                 stream.flush()
-            } ?: throw IOException("Impossible d'ouvrir le fichier de sortie")
+            } ?: throw IOException(appContext.getString(R.string.error_output_file))
             val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
             resolver.update(uri, done, null, null)
             uri

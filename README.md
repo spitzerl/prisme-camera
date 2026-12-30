@@ -10,11 +10,11 @@
   </p>
 </div>
 
-> **Status: v0.3.6.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
+> **Status: v0.3.7.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
 
 ## What Prisme does
 
-| Area | Available in v0.3.6 | Known limitations |
+| Area | Available in v0.3.7 | Known limitations |
 |---|---|---|
 | **Photo** | CameraX capture, tap-to-focus that keeps metering on the tapped point in continuous AF, automatic macro lens recovery, auto/on/off flash, screen flash on the front camera, 3 s / 10 s timer, grid, front/back switch, optional selfie mirroring | No multi-frame HDR, no computational Night Sight, no RAW/DNG, no 50 MP, no portrait mode |
 | **Format** | 4:3, 1:1 and 16:9, selectable from the viewfinder header or settings. 4:3 and 1:1 are shown between black bars; photos are cropped to the chosen ratio (1:1 is center-cropped) | 16:9 lets controls overlay the bottom of the viewfinder over a legibility gradient |
@@ -22,8 +22,8 @@
 | **Gallery** | The bottom-left thumbnail shows the latest photo and opens a read-only gallery of photos taken with Prisme (thumbnail grid, full-screen viewer) | No editing, no filters, no built-in sharing; after reinstalling, only photos created by the new installation are listed (no media library permission) |
 | **Video** | Full HD or 4K recording depending on the lens, with or without audio, recording timer, stop button or Back | No 4K60, no slow motion, no HDR video, no video metadata scrubbing |
 | **Stabilization** | Electronic stabilization is only active in Video mode; optical stabilization follows the app setting | Preview stabilization is intentionally disabled in photo mode to keep zoom and pan responsive |
-| **Privacy** | **Strict** mode by default (photo re-encoded without EXIF/GPS/XMP), opt-in **Expert** mode, location only in Expert mode with permission, no network permission | Videos keep container metadata; in Expert mode, 1:1 crops are re-encoded and lose EXIF |
-| **Interface** | Material 3 Expressive, Material You dynamic colors, light/dark/system theme, Manrope, customizable quick-access bar: user-chosen and reorderable buttons for photo and video modes, configured from **Settings → Quick-access bar**; **Full HD / 4K** toggle in Video mode, `Photo · Video` modes | UI strings are currently French-only; portrait orientation locked |
+| **Privacy** | **Strict** mode by default (photo re-encoded without EXIF/GPS/XMP), opt-in **Expert** mode, **Expert + position** opt-in with permission; viewfinder privacy button cycles the three choices, long press opens the matching privacy settings; no network permission | Videos keep container metadata; in Expert mode, 1:1 crops are re-encoded and lose EXIF |
+| **Interface** | Material 3 Expressive, Material You dynamic colors, light/dark/system theme, Manrope, customizable quick-access bar: user-chosen and reorderable buttons for photo and video modes, including an optional stabilization toggle (off the bar by default), configured from **Settings → Quick-access bar**; **Full HD / 4K** toggle in Video mode, `Photo · Video` modes; English by default with French when the system language is French; app name always Prisme | Portrait orientation locked |
 | **Storage** | MediaStore: `DCIM/Camera` for photos and videos. No broad storage permission | Files remain readable by other apps with media access |
 | **Devices** | Works on **Android 13 and newer** (API 33 minimum) across smartphones. CameraX uses the logical camera and adapts to the lenses exposed by the device; see [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) for device-specific notes | Image output, video quality, zoom ranges, macro switching and stabilization depend on hardware and vendor HAL |
 
@@ -44,7 +44,7 @@ Prisme follows a local-first policy, documented in detail in [`docs/PRIVACY.md`]
 |---|---|---|
 | `CAMERA` | On the home screen, when the user taps “Allow camera” | Viewfinder, photos, videos |
 | `RECORD_AUDIO` | When switching to Video mode with audio enabled, or on the first recording with audio | Video sound only |
-| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Only after enabling Expert mode **and then** “Save location” | Adds GPS coordinates to photos: latest recent fix, otherwise a single fix requested at capture time (2.5 s timeout), with no continuous tracking |
+| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Only when choosing **Expert + position** in the privacy selector | Adds GPS coordinates to photos: latest recent fix, otherwise a single fix requested at capture time (2.5 s timeout), with no continuous tracking. Selecting Strict or Expert disables location |
 
 No other sensitive permission is requested. An internal signature permission (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) is added by AndroidX for dynamic receivers; it is only granted to apps signed with the same key.
 
@@ -53,7 +53,8 @@ No other sensitive permission is requested. An internal signature permission (`D
 | Mode | Processing |
 |---|---|
 | **Strict** (default) | The photo is decoded, oriented, cropped if needed, then re-encoded as JPEG. No EXIF, GPS, XMP, comment or thumbnail is written. Location is forced off. |
-| **Expert** | At 4:3 or 16:9, the raw camera JPEG is kept as-is (including technical EXIF). At 1:1, center cropping requires re-encoding, so EXIF is removed. Location stays off unless explicitly enabled. |
+| **Expert** | At 4:3 or 16:9, the raw camera JPEG is kept as-is (including technical EXIF). At 1:1, center cropping requires re-encoding, so EXIF is removed. Location stays off. |
+| **Expert + position** | Same as Expert, plus GPS coordinates added to each photo after granting Android location permission. |
 
 **Known limitation:** videos are not scrubbed yet. Their MP4 container may contain creation date, software, encoding parameters or location. Remuxing is planned.
 
@@ -76,6 +77,8 @@ Airplane mode should not affect any feature. Android backups are disabled (`allo
 - **Honest framing.** 4:3 (default) and 1:1 are displayed between black bars with controls in those bars; 16:9 fills the width and lets controls float over a gradient. The viewfinder frame is computed from the actual space between bars.
 - **Precision zoom on a half-circle.** Long-pressing a zoom preset opens a half-circle dial: 180° arc, ticks, thumb, current value and min/max bounds. Horizontal dragging rotates the thumb along the arc on a logarithmic scale (more travel around 0.5×–2×). A simple tap still jumps directly to the preset.
 - **Unambiguous mini gallery.** The circular bottom-left thumbnail shows the latest photo and opens a read-only gallery sheet with thumbnail grid and full-screen viewer. No Studio mode, no filters.
+- **Ergonomic privacy toggle.** Tapping the viewfinder privacy button cycles **Strict → Expert → Expert + position**, with a confirmation snackbar and a tinted button (mint for Expert, amber for position) when a non-default mode is active. Long-pressing it opens Settings scrolled to and highlighting the privacy section, where the three choices are shown side by side with what each mode keeps.
+- **Long-press shortcuts to settings.** Long-pressing any quick-bar button (ratio, flash, timer, HDR, privacy, audio, quality) opens Settings directly on the matching option, scrolls it into view and briefly highlights its row.
 - **Typography**: Manrope (static 400–800 instances, OFL license) for titles and labels.
 
 ## Architecture
@@ -97,7 +100,7 @@ Key choices:
 - **Focus and lens recovery**: tap-to-focus releases its one-shot AF lock as soon as the scan completes and keeps metering on the tapped point in continuous AF. `AutoFocusRecovery` watches Camera2 metadata to release stale locks and recover a macro-stuck ultrawide lens.
 - **Tested geometry**: `PreviewLayout.frame(...)` places the 4:3 / 1:1 viewfinder between bars and lets 16:9 extend under controls. `ZoomMath.toFraction` / `fromFraction` convert between zoom ratio and 0..1 position on the half-circle.
 - **Reactive settings**: DataStore exposes a `Flow<AppSettings>`; screens recompose and Strict mode forces location to `false` even if an inconsistent value was stored.
-- **Permissions at the right time**: camera on the home screen, microphone when switching to Video, location only in Expert mode with location enabled.
+- **Permissions at the right time**: camera on the home screen, microphone when switching to Video, location only when selecting Expert + position and denied without changing the previous privacy mode.
 - **No heavy DI or third-party navigation**: `AppContainer`, Compose screen state and `BackHandler` are enough for this size.
 
 ## Build and install
@@ -172,7 +175,7 @@ One-time GitHub repository setup:
 3. Enable **Settings → Pages → Source: Deploy from a branch**, branch `gh-pages`, folder `/ (root)`. The branch is created by the first tag.
 4. Update `versionCode` and `versionName` in `app/build.gradle.kts`, then push the tag:
    ```bash
-   git tag v0.3.6 && git push origin v0.3.6
+   git tag v0.3.7 && git push origin v0.3.7
    ```
 
 To receive updates in F-Droid: **Settings → Repositories → Add repository** and enter:
@@ -210,7 +213,7 @@ Device-specific behavior (logical camera, zoom presets, macro switching, stabili
 | `ZoomWheelDragTest` (adaptive gain, speed, sensitivity, drag direction) | ✅ |
 | `ZoomRulerTest` (ticks, presets, major ticks, inverted range) | ✅ |
 | `PreviewLayoutTest` (4:3/1:1 black bars, 16:9, short screens, unmeasured bars) | ✅ |
-| `PhotoPrivacyTest` (strict/expert metadata processing) | ✅ |
+| `PhotoPrivacyTest` (strict/expert/location mapping, selector transitions) | ✅ |
 | `AutoFocusRecoveryTest` (stale lock release, macro recovery, cooldowns, zoom-out exemption) | ✅ |
 | `lintDebug` | ⚠️ CameraX 1.7 Camera2Interop opt-in/deprecation migration pending |
 | `assembleDebug` / `assembleRelease` | ✅ |

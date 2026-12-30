@@ -1,16 +1,16 @@
 # Privacy and threat model
 
-Reference document for **Prisme 0.3.6** (`dev.spitzerl.prisme`). It describes what data the app processes, where it goes, what it protects and what it does not protect yet.
+Reference document for **Prisme 0.3.7** (`dev.spitzerl.prisme`). It describes what data the app processes, where it goes, what it protects and what it does not protect yet.
 
 > **Scope.** Prisme 0.3 is in development. This document defines the policy and intended guarantees; unimplemented items are explicitly marked (“not covered”). The commands in the “Verify it yourself” section let you check the published build.
 
 ## Summary
 
-| Topic | v0.3.6 policy |
+| Topic | v0.3.7 policy |
 |---|---|
 | Network | No `INTERNET` or `ACCESS_NETWORK_STATE` permission; no Play Services, analytics, ads or accounts. |
 | Storage | Local, through MediaStore: `DCIM/Camera` (photos and videos). |
-| Permissions | `CAMERA`; `RECORD_AUDIO` only for video with sound; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` only in Expert mode with the location option enabled. |
+| Permissions | `CAMERA`; `RECORD_AUDIO` only for video with sound; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` only when the user chooses “Expert + position” in the privacy selector. |
 | Photo metadata | Strict mode by default: re-encoding without EXIF/GPS/XMP/comment/thumbnail, orientation baked into pixels. Expert mode: raw JPEG kept at 4:3 and 16:9, except mirrored selfies or 1:1 crops that re-encode without EXIF. |
 | Video metadata | **Not scrubbed yet**: known limitation. |
 | Gallery | Read-only, without media library permission: it reads photos created by Prisme in the current installation. No editing, no filters, no built-in sharing. |
@@ -22,7 +22,7 @@ Reference document for **Prisme 0.3.6** (`dev.spitzerl.prisme`). It describes wh
 
 - **Exfiltration by the app or its dependencies**: without network permission, Android denies sockets to the app. No network, advertising, analytics or Play Services SDK is included. No account.
 - **Unintentional disclosure through files**: by default, saved photos no longer contain EXIF, GPS, XMP, comments or thumbnails. Orientation is applied to pixels so the image stays upright without an EXIF tag.
-- **Non-consensual location collection**: no location permission is requested in Strict mode. It is only requested after two explicit choices: enabling Expert mode, then enabling the location option.
+- **Non-consensual location collection**: no location permission is requested in Strict mode or in Expert mode. It is only requested after the user explicitly chooses “Expert + position” in the privacy selector.
 - **Third-party collection through the ecosystem**: no Play Services, no advertising ID, no account, no telemetry.
 
 ### What Prisme does not protect against
@@ -63,12 +63,14 @@ Network  ──> none
 |---|---|---|---|
 | `android.permission.CAMERA` | On Prisme's home screen, after tapping “Allow camera”. | Viewfinder, photo and video. | No photo or video; Prisme stays on the home screen. |
 | `android.permission.RECORD_AUDIO` | When switching to Video mode with sound enabled, or on the first recording with sound. Never for photos. | Audio track for videos with sound. | Video sound is disabled; video remains available without audio. |
-| `android.permission.ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` | Only when the user enables the location option, which itself is only available when Expert mode is already enabled. | Adds GPS coordinates to photos. | Photos are saved without location; Expert mode remains usable. |
+| `android.permission.ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` | Only when the user selects “Expert + position” in the privacy selector (viewfinder or settings). | Adds GPS coordinates to photos. | The mode stays at Strict or Expert without location; photos are saved without location. |
 
 Details:
 
 - **Expected permissions**: the four functional permissions above, plus the internal signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` added by AndroidX for dynamic receivers (granted only to apps signed with the same key). `ACCESS_NETWORK_STATE`, pulled in transitively by `media3-common`, is removed from the manifest with `tools:node="remove"`. The merged manifest must contain neither `INTERNET`, nor `ACCESS_NETWORK_STATE`, nor broad storage permission.
 - **Strict mode**: no location permission is requested, even if the user granted it to Prisme in the past; no location is collected in this mode.
+- **Expert mode**: keeps technical EXIF but never requests location; choosing it also turns the stored location option off.
+- **Privacy toggle and selector**: tapping the viewfinder privacy button cycles Strict → Expert → Expert + position and confirms the change with a short message; the button is tinted for Expert and for position. Long-pressing it opens Settings on the privacy section, where the three choices are shown side by side with what each mode keeps. Choosing Expert + position without permission requests location and leaves the previous mode active if denied.
 - **Approximate location**: if Android only grants approximate location, Prisme uses the granted accuracy.
 - **Revocation**: every permission can be revoked in system settings at any time; revocation takes effect for the affected features.
 
@@ -84,11 +86,11 @@ Details:
 
 ### Expert mode (opt-in)
 
-- Enabled only by an explicit choice in settings; it is not the default behavior.
+- Enabled only by an explicit choice in the privacy selector (viewfinder or settings); it is not the default behavior.
 - At **4:3** and **16:9**, without location, the raw CameraX JPEG is kept as-is: technical EXIF, date, model and any thumbnail remain present. Exception: with “Mirror selfies” enabled on the front camera, mirroring requires re-encoding without EXIF.
 - At **1:1**, center cropping is applied to pixels: the photo is re-encoded without EXIF, even in Expert mode.
-- Location remains a separate sub-option, disabled by default. It only adds GPS coordinates when both Expert mode and the location option are enabled. If the photo is re-encoded (1:1), coordinates are added to the re-encoded file.
-- Switching back to Strict mode does not erase metadata from already saved files.
+- Location is a separate opt-in: the third choice, **Expert + position**, enables Expert mode with GPS coordinates and requests the Android location permission if needed. Choosing Strict or Expert always disables location. If the photo is re-encoded (1:1), coordinates are added to the re-encoded file.
+- Switching back to Strict or Expert does not erase metadata from already saved files.
 
 | Data | Strict (default) | Expert 4:3 / 16:9 | Expert 1:1 | Expert + location |
 |---|---|---|---|---|
@@ -96,7 +98,7 @@ Details:
 | GPS | Removed, never added | Absent | Absent | Added to the photo |
 | XMP, comments, thumbnails | Removed | Kept | Removed | Kept at 4:3 / 16:9; removed at 1:1 |
 | Orientation | Upright image without EXIF tag | Kept | Upright image without tag | Kept or baked into pixels |
-| Location permission | Never requested | Not requested | Not requested | Requested when the option is enabled |
+| Location permission | Never requested | Not requested | Not requested | Requested when Expert + position is chosen |
 
 ### Location: a single fix, not tracking
 
@@ -111,7 +113,7 @@ No continuous listener is registered and no history is kept. Real GPS fix valida
 
 ### Videos
 
-As of v0.3.6, **video metadata scrubbing is not implemented**: Strict/Expert mode only applies to photos. A video recorded by Prisme may contain container or stream metadata: creation date, software or device hints, encoding parameters. Treat any video as potentially carrying metadata before sharing it. Scrubbing is planned (see `docs/PARITY.md`).
+As of v0.3.7, **video metadata scrubbing is not implemented**: Strict/Expert mode only applies to photos. A video recorded by Prisme may contain container or stream metadata: creation date, software or device hints, encoding parameters. Treat any video as potentially carrying metadata before sharing it. Scrubbing is planned (see `docs/PARITY.md`).
 
 ## Storage and gallery
 
@@ -168,9 +170,9 @@ No output expected (no network, advertising or analytics SDK).
 1. Uninstall the app (`adb uninstall dev.spitzerl.prisme.dev`), reinstall it and launch it: no system permission should be requested at launch.
 2. Tap “Allow camera”: only `CAMERA` is requested.
 3. Switch to Video mode with sound: `RECORD_AUDIO` is requested at that point.
-4. Enable Expert mode: no location request.
-5. Enable the location option: `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` is requested at that point.
-6. Deny each permission: the corresponding feature must become unavailable without crashing.
+4. Open Settings → Confidentialité and choose Expert mode: no location request.
+5. Choose Expert + position (or long-press the privacy button to reach it): `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` is requested at that point.
+6. Deny each permission: the corresponding feature must become unavailable without crashing; denying location leaves the previous privacy mode active.
 
 ```bash
 adb shell dumpsys package dev.spitzerl.prisme.dev \

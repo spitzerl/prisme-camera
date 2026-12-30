@@ -1,134 +1,141 @@
-@file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-
 package dev.spitzerl.prisme.ui.settings
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Cameraswitch
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.GridOn
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.LocationOff
-import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.HdrOn
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import dev.spitzerl.prisme.BuildConfig
 import dev.spitzerl.prisme.R
 import dev.spitzerl.prisme.data.DocumentTreeStorage
 import dev.spitzerl.prisme.settings.AppIconOption
 import dev.spitzerl.prisme.settings.AppNameOption
 import dev.spitzerl.prisme.settings.AppSettings
-import dev.spitzerl.prisme.settings.ZOOM_SENSITIVITY_RANGE
 import dev.spitzerl.prisme.settings.FlashSetting
-import dev.spitzerl.prisme.settings.MetadataMode
+import dev.spitzerl.prisme.settings.PhotoPrivacy
 import dev.spitzerl.prisme.settings.PhotoRatio
+import dev.spitzerl.prisme.settings.QuickBarButton
 import dev.spitzerl.prisme.settings.ThemeMode
 import dev.spitzerl.prisme.settings.TimerSetting
 import dev.spitzerl.prisme.settings.VideoQuality
-import dev.spitzerl.prisme.ui.components.PrismeSectionCard
+import dev.spitzerl.prisme.settings.ZOOM_SENSITIVITY_RANGE
+import dev.spitzerl.prisme.settings.photoPrivacy
+import dev.spitzerl.prisme.settings.withPhotoPrivacy
+import dev.spitzerl.prisme.ui.components.LOCATION_PERMISSIONS
+import dev.spitzerl.prisme.ui.components.PrismeSectionHeader
 import dev.spitzerl.prisme.ui.components.SecondaryScreenHeader
+import dev.spitzerl.prisme.ui.components.confirmationRes
+import dev.spitzerl.prisme.ui.components.hasLocationPermission
 import dev.spitzerl.prisme.ui.components.labelRes
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** Flat list items, in display order; ordinals give stable scroll positions. */
+private enum class SettingsItem {
+    CAPTURE_HEADER,
+    RATIO,
+    GRID,
+    TIMER,
+    FLASH,
+    MIRROR_SELFIE,
+    HDR,
+    STABILIZATION,
+    SHUTTER_SOUND,
+
+    VIDEO_HEADER,
+    VIDEO_QUALITY,
+    RECORD_AUDIO,
+
+    PRIVACY_HEADER,
+    PRIVACY_MODE,
+
+    QUICK_BAR_HEADER,
+    QUICK_BAR_PHOTO,
+    QUICK_BAR_VIDEO,
+
+    ZOOM_HEADER,
+    ZOOM_ADAPTIVE,
+    ZOOM_SENSITIVITY,
+
+    APPEARANCE_HEADER,
+    THEME,
+    DYNAMIC_COLOR,
+
+    APP_HEADER,
+    APP_NAME,
+    APP_ICON,
+
+    STORAGE_HEADER,
+    PHOTO_FOLDER,
+    VIDEO_FOLDER,
+    RESET_FOLDERS,
+
+    ABOUT_HEADER,
+    PARITY,
+    RESET,
+}
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onResetSettings: () -> Unit,
+    focus: QuickBarButton? = null,
     onBack: () -> Unit,
     onOpenParity: () -> Unit,
     onOpenQuickBar: (video: Boolean) -> Unit,
@@ -137,9 +144,24 @@ fun SettingsScreen(
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    val focusRequesters = remember {
+        QuickBarButton.entries.associateWith { BringIntoViewRequester() }
+    }
+    var highlighted by remember { mutableStateOf<QuickBarButton?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
 
     BackHandler(onBack = onBack)
+
+    LaunchedEffect(focus) {
+        val target = focus ?: return@LaunchedEffect
+        listState.scrollToItem(target.settingsItem().ordinal)
+        withFrameNanos { }
+        focusRequesters.getValue(target).bringIntoView()
+        highlighted = target
+        delay(2_400)
+        if (highlighted == target) highlighted = null
+    }
 
     fun showMessage(message: String) {
         scope.launch {
@@ -152,28 +174,26 @@ fun SettingsScreen(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { result ->
         if (result.values.any { it }) {
-            onUpdateSettings { it.copy(saveLocation = true) }
+            onUpdateSettings { it.withPhotoPrivacy(PhotoPrivacy.DEVICE_LOCATION) }
+            showMessage(resources.getString(R.string.privacy_changed_location))
         } else {
             onUpdateSettings { it.copy(saveLocation = false) }
             showMessage(resources.getString(R.string.location_denied))
         }
     }
 
-    fun requestLocationOrEnable() {
-        if (settings.metadataMode != MetadataMode.EXPERT) return
-        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        if (fine || coarse) {
-            onUpdateSettings { it.copy(saveLocation = true) }
-        } else {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                ),
-            )
+    fun selectPrivacy(privacy: PhotoPrivacy) {
+        when {
+            privacy == settings.photoPrivacy -> Unit
+
+            privacy == PhotoPrivacy.DEVICE_LOCATION && !context.hasLocationPermission() -> {
+                locationPermissionLauncher.launch(LOCATION_PERMISSIONS)
+            }
+
+            else -> {
+                onUpdateSettings { it.withPhotoPrivacy(privacy) }
+                showMessage(resources.getString(privacy.confirmationRes()))
+            }
         }
     }
 
@@ -207,10 +227,10 @@ fun SettingsScreen(
         }
     }
     val photoFolderName = remember(settings.photoFolderUri) {
-        settings.photoFolderUri?.let { DocumentTreeStorage.folderName(context, Uri.parse(it)) }
+        settings.photoFolderUri?.let { DocumentTreeStorage.folderName(context, it.toUri()) }
     }
     val videoFolderName = remember(settings.videoFolderUri) {
-        settings.videoFolderUri?.let { DocumentTreeStorage.folderName(context, Uri.parse(it)) }
+        settings.videoFolderUri?.let { DocumentTreeStorage.folderName(context, it.toUri()) }
     }
 
     Scaffold(
@@ -229,13 +249,20 @@ fun SettingsScreen(
                 onBack = onBack,
             )
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_capture)) {
-                        SettingsChoiceRow(
+                item(key = SettingsItem.CAPTURE_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_capture))
+                }
+                item(key = SettingsItem.RATIO.name, contentType = "choice") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.RATIO,
+                        requester = focusRequesters.getValue(QuickBarButton.RATIO),
+                    ) {
+                        SettingsDropdownRow(
                             icon = Icons.Rounded.AspectRatio,
                             title = stringResource(R.string.setting_ratio_title),
                             description = stringResource(R.string.setting_ratio_desc),
@@ -245,7 +272,10 @@ fun SettingsScreen(
                             selected = settings.photoRatio,
                             onSelect = { value -> onUpdateSettings { it.copy(photoRatio = value) } },
                         )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.GRID.name, contentType = "switch") {
+                    SettingsRowCard {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.GridOn,
                             title = stringResource(R.string.setting_grid_title),
@@ -253,8 +283,14 @@ fun SettingsScreen(
                             checked = settings.gridEnabled,
                             onCheckedChange = { value -> onUpdateSettings { it.copy(gridEnabled = value) } },
                         )
-                        SettingsDivider()
-                        SettingsChoiceRow(
+                    }
+                }
+                item(key = SettingsItem.TIMER.name, contentType = "choice") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.TIMER,
+                        requester = focusRequesters.getValue(QuickBarButton.TIMER),
+                    ) {
+                        SettingsDropdownRow(
                             icon = Icons.Rounded.Timer,
                             title = stringResource(R.string.setting_timer_title),
                             description = stringResource(R.string.setting_timer_desc),
@@ -266,8 +302,14 @@ fun SettingsScreen(
                             selected = settings.timer,
                             onSelect = { value -> onUpdateSettings { it.copy(timer = value) } },
                         )
-                        SettingsDivider()
-                        SettingsChoiceRow(
+                    }
+                }
+                item(key = SettingsItem.FLASH.name, contentType = "choice") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.FLASH,
+                        requester = focusRequesters.getValue(QuickBarButton.FLASH),
+                    ) {
+                        SettingsDropdownRow(
                             icon = Icons.Rounded.FlashOn,
                             title = stringResource(R.string.setting_flash_title),
                             description = stringResource(R.string.setting_flash_desc),
@@ -279,7 +321,10 @@ fun SettingsScreen(
                             selected = settings.flash,
                             onSelect = { value -> onUpdateSettings { it.copy(flash = value) } },
                         )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.MIRROR_SELFIE.name, contentType = "switch") {
+                    SettingsRowCard {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Cameraswitch,
                             title = stringResource(R.string.setting_mirror_selfie_title),
@@ -287,7 +332,13 @@ fun SettingsScreen(
                             checked = settings.mirrorSelfie,
                             onCheckedChange = { value -> onUpdateSettings { it.copy(mirrorSelfie = value) } },
                         )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.HDR.name, contentType = "switch") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.HDR,
+                        requester = focusRequesters.getValue(QuickBarButton.HDR),
+                    ) {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.HdrOn,
                             title = stringResource(R.string.setting_hdr_title),
@@ -295,7 +346,13 @@ fun SettingsScreen(
                             checked = settings.hdrEnabled,
                             onCheckedChange = { value -> onUpdateSettings { it.copy(hdrEnabled = value) } },
                         )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.STABILIZATION.name, contentType = "switch") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.STABILIZATION,
+                        requester = focusRequesters.getValue(QuickBarButton.STABILIZATION),
+                    ) {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.CenterFocusStrong,
                             title = stringResource(R.string.setting_stabilization_title),
@@ -303,7 +360,10 @@ fun SettingsScreen(
                             checked = settings.imageStabilization,
                             onCheckedChange = { value -> onUpdateSettings { it.copy(imageStabilization = value) } },
                         )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.SHUTTER_SOUND.name, contentType = "switch") {
+                    SettingsRowCard {
                         SettingsSwitchRow(
                             icon = Icons.AutoMirrored.Rounded.VolumeUp,
                             title = stringResource(R.string.setting_shutter_sound_title),
@@ -314,51 +374,15 @@ fun SettingsScreen(
                     }
                 }
 
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_quick_bar)) {
-                        SettingsActionRow(
-                            icon = Icons.Rounded.AspectRatio,
-                            title = stringResource(R.string.quick_bar_photo_title),
-                            description = stringResource(R.string.quick_bar_photo_desc),
-                            onClick = { onOpenQuickBar(false) },
-                            trailingChevron = true,
-                        )
-                        SettingsDivider()
-                        SettingsActionRow(
-                            icon = Icons.Rounded.Videocam,
-                            title = stringResource(R.string.quick_bar_video_title),
-                            description = stringResource(R.string.quick_bar_video_desc),
-                            onClick = { onOpenQuickBar(true) },
-                            trailingChevron = true,
-                        )
-                    }
+                item(key = SettingsItem.VIDEO_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_video))
                 }
-
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_zoom)) {
-                        SettingsSwitchRow(
-                            icon = Icons.Rounded.Straighten,
-                            title = stringResource(R.string.setting_zoom_adaptive_title),
-                            description = stringResource(R.string.setting_zoom_adaptive_desc),
-                            checked = settings.zoomAdaptiveScroll,
-                            onCheckedChange = { value -> onUpdateSettings { it.copy(zoomAdaptiveScroll = value) } },
-                        )
-                        SettingsDivider()
-                        SettingsSliderRow(
-                            icon = Icons.Rounded.Speed,
-                            title = stringResource(R.string.setting_zoom_sensitivity_title),
-                            description = stringResource(R.string.setting_zoom_sensitivity_desc),
-                            value = settings.zoomSensitivity,
-                            valueLabel = "${(settings.zoomSensitivity * 100).roundToInt()} %",
-                            valueRange = ZOOM_SENSITIVITY_RANGE,
-                            onValueChangeFinished = { value -> onUpdateSettings { it.copy(zoomSensitivity = value) } },
-                        )
-                    }
-                }
-
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_video)) {
-                        SettingsChoiceRow(
+                item(key = SettingsItem.VIDEO_QUALITY.name, contentType = "choice") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.QUALITY,
+                        requester = focusRequesters.getValue(QuickBarButton.QUALITY),
+                    ) {
+                        SettingsDropdownRow(
                             icon = Icons.Rounded.Videocam,
                             title = stringResource(R.string.setting_video_quality_title),
                             description = stringResource(R.string.setting_video_quality_desc),
@@ -369,7 +393,13 @@ fun SettingsScreen(
                             selected = settings.videoQuality,
                             onSelect = { value -> onUpdateSettings { it.copy(videoQuality = value) } },
                         )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.RECORD_AUDIO.name, contentType = "switch") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.AUDIO,
+                        requester = focusRequesters.getValue(QuickBarButton.AUDIO),
+                    ) {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Mic,
                             title = stringResource(R.string.setting_record_audio_title),
@@ -380,74 +410,111 @@ fun SettingsScreen(
                     }
                 }
 
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_privacy)) {
-                        SettingsChoiceRow(
-                            icon = if (settings.metadataMode == MetadataMode.STRICT) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                            title = stringResource(R.string.setting_metadata_title),
-                            description = stringResource(R.string.setting_metadata_desc),
-                            options = listOf(
-                                MetadataMode.STRICT to stringResource(R.string.metadata_strict),
-                                MetadataMode.EXPERT to stringResource(R.string.metadata_expert),
-                            ),
-                            selected = settings.metadataMode,
-                            onSelect = { value ->
-                                onUpdateSettings { current ->
-                                    if (value == MetadataMode.STRICT) {
-                                        current.copy(metadataMode = value, saveLocation = false)
-                                    } else {
-                                        current.copy(metadataMode = value)
-                                    }
-                                }
-                            },
-                        )
-                        AnimatedContent(
-                            targetState = settings.metadataMode == MetadataMode.STRICT,
-                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
-                            label = "metadataExplainer",
-                        ) { strict ->
-                            Text(
-                                text = stringResource(
-                                    if (strict) R.string.metadata_strict_explainer else R.string.metadata_expert_explainer,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 50.dp, end = 4.dp, bottom = 12.dp),
-                            )
-                        }
-                        SettingsDivider()
-                        val expert = settings.metadataMode == MetadataMode.EXPERT
-                        SettingsSwitchRow(
-                            icon = if (settings.effectiveLocationEnabled) Icons.Rounded.LocationOn else Icons.Rounded.LocationOff,
-                            title = stringResource(R.string.setting_location_title),
-                            description = stringResource(
-                                if (expert) R.string.setting_location_desc else R.string.setting_location_locked,
-                            ),
-                            checked = settings.effectiveLocationEnabled,
-                            enabled = expert,
-                            onCheckedChange = { value ->
-                                if (value) requestLocationOrEnable() else onUpdateSettings { it.copy(saveLocation = false) }
-                            },
-                        )
-                        SettingsDivider()
-                        SettingsInfoRow(
-                            icon = Icons.Rounded.Movie,
-                            title = stringResource(R.string.setting_video_meta_title),
-                            description = stringResource(R.string.setting_video_meta_desc),
-                            badge = stringResource(R.string.setting_video_meta_badge),
-                        )
-                        SettingsDivider()
-                        SettingsInfoRow(
-                            icon = Icons.Rounded.WifiOff,
-                            title = stringResource(R.string.setting_no_network_title),
-                            description = stringResource(R.string.setting_no_network_desc),
+                item(key = SettingsItem.PRIVACY_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_privacy))
+                }
+                item(key = SettingsItem.PRIVACY_MODE.name, contentType = "privacy_dropdown") {
+                    SettingsRowCard(
+                        highlighted = highlighted == QuickBarButton.PRIVACY,
+                        requester = focusRequesters.getValue(QuickBarButton.PRIVACY),
+                    ) {
+                        SettingsPrivacyRow(
+                            selected = settings.photoPrivacy,
+                            onSelect = ::selectPrivacy,
                         )
                     }
                 }
 
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_app)) {
-                        SettingsChoiceRow(
+                item(key = SettingsItem.QUICK_BAR_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_quick_bar))
+                }
+                item(key = SettingsItem.QUICK_BAR_PHOTO.name, contentType = "action") {
+                    SettingsRowCard {
+                        SettingsActionRow(
+                            icon = Icons.Rounded.AspectRatio,
+                            title = stringResource(R.string.quick_bar_photo_title),
+                            description = stringResource(R.string.quick_bar_photo_desc),
+                            onClick = { onOpenQuickBar(false) },
+                            trailingChevron = true,
+                        )
+                    }
+                }
+                item(key = SettingsItem.QUICK_BAR_VIDEO.name, contentType = "action") {
+                    SettingsRowCard {
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Videocam,
+                            title = stringResource(R.string.quick_bar_video_title),
+                            description = stringResource(R.string.quick_bar_video_desc),
+                            onClick = { onOpenQuickBar(true) },
+                            trailingChevron = true,
+                        )
+                    }
+                }
+
+                item(key = SettingsItem.ZOOM_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_zoom))
+                }
+                item(key = SettingsItem.ZOOM_ADAPTIVE.name, contentType = "switch") {
+                    SettingsRowCard {
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.Straighten,
+                            title = stringResource(R.string.setting_zoom_adaptive_title),
+                            description = stringResource(R.string.setting_zoom_adaptive_desc),
+                            checked = settings.zoomAdaptiveScroll,
+                            onCheckedChange = { value -> onUpdateSettings { it.copy(zoomAdaptiveScroll = value) } },
+                        )
+                    }
+                }
+                item(key = SettingsItem.ZOOM_SENSITIVITY.name, contentType = "slider") {
+                    SettingsRowCard {
+                        SettingsSliderRow(
+                            icon = Icons.Rounded.Speed,
+                            title = stringResource(R.string.setting_zoom_sensitivity_title),
+                            description = stringResource(R.string.setting_zoom_sensitivity_desc),
+                            value = settings.zoomSensitivity,
+                            valueLabel = { "${(it * 100).roundToInt()} %" },
+                            valueRange = ZOOM_SENSITIVITY_RANGE,
+                            onValueChangeFinished = { value -> onUpdateSettings { it.copy(zoomSensitivity = value) } },
+                        )
+                    }
+                }
+
+                item(key = SettingsItem.APPEARANCE_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_appearance))
+                }
+                item(key = SettingsItem.THEME.name, contentType = "choice") {
+                    SettingsRowCard {
+                        SettingsDropdownRow(
+                            icon = Icons.Rounded.Palette,
+                            title = stringResource(R.string.setting_theme_title),
+                            options = listOf(
+                                ThemeMode.SYSTEM to stringResource(R.string.theme_system),
+                                ThemeMode.LIGHT to stringResource(R.string.theme_light),
+                                ThemeMode.DARK to stringResource(R.string.theme_dark),
+                            ),
+                            selected = settings.themeMode,
+                            onSelect = { value -> onUpdateSettings { it.copy(themeMode = value) } },
+                        )
+                    }
+                }
+                item(key = SettingsItem.DYNAMIC_COLOR.name, contentType = "switch") {
+                    SettingsRowCard {
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.ColorLens,
+                            title = stringResource(R.string.setting_dynamic_color_title),
+                            description = stringResource(R.string.setting_dynamic_color_desc),
+                            checked = settings.dynamicColor,
+                            onCheckedChange = { value -> onUpdateSettings { it.copy(dynamicColor = value) } },
+                        )
+                    }
+                }
+
+                item(key = SettingsItem.APP_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_app))
+                }
+                item(key = SettingsItem.APP_NAME.name, contentType = "choice") {
+                    SettingsRowCard {
+                        SettingsDropdownRow(
                             icon = Icons.Rounded.Badge,
                             title = stringResource(R.string.setting_app_name_title),
                             description = stringResource(R.string.setting_app_name_desc),
@@ -458,8 +525,11 @@ fun SettingsScreen(
                             selected = settings.appName,
                             onSelect = { value -> onUpdateSettings { it.copy(appName = value) } },
                         )
-                        SettingsDivider()
-                        SettingsChoiceRow(
+                    }
+                }
+                item(key = SettingsItem.APP_ICON.name, contentType = "choice") {
+                    SettingsRowCard {
+                        SettingsDropdownRow(
                             icon = Icons.Rounded.Home,
                             title = stringResource(R.string.setting_app_icon_title),
                             description = stringResource(R.string.setting_app_icon_desc),
@@ -473,8 +543,11 @@ fun SettingsScreen(
                     }
                 }
 
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_storage)) {
+                item(key = SettingsItem.STORAGE_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_storage))
+                }
+                item(key = SettingsItem.PHOTO_FOLDER.name, contentType = "action") {
+                    SettingsRowCard {
                         SettingsActionRow(
                             icon = Icons.Rounded.Folder,
                             title = stringResource(R.string.setting_photo_folder_title),
@@ -486,7 +559,10 @@ fun SettingsScreen(
                             onClick = { photoFolderLauncher.launch(null) },
                             trailingChevron = true,
                         )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.VIDEO_FOLDER.name, contentType = "action") {
+                    SettingsRowCard {
                         SettingsActionRow(
                             icon = Icons.Rounded.Folder,
                             title = stringResource(R.string.setting_video_folder_title),
@@ -498,8 +574,11 @@ fun SettingsScreen(
                             onClick = { videoFolderLauncher.launch(null) },
                             trailingChevron = true,
                         )
-                        if (settings.photoFolderUri != null || settings.videoFolderUri != null) {
-                            SettingsDivider()
+                    }
+                }
+                if (settings.photoFolderUri != null || settings.videoFolderUri != null) {
+                    item(key = SettingsItem.RESET_FOLDERS.name, contentType = "action") {
+                        SettingsRowCard {
                             SettingsActionRow(
                                 icon = Icons.Rounded.RestartAlt,
                                 title = stringResource(R.string.setting_folders_reset_title),
@@ -507,8 +586,9 @@ fun SettingsScreen(
                                 onClick = {
                                     val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                                     listOfNotNull(settings.photoFolderUri, settings.videoFolderUri).forEach { value ->
-                                        runCatching {
-                                            context.contentResolver.releasePersistableUriPermission(Uri.parse(value), flags)
+                                        try {
+                                            context.contentResolver.releasePersistableUriPermission(value.toUri(), flags)
+                                        } catch (_: SecurityException) {
                                         }
                                     }
                                     onUpdateSettings { it.copy(photoFolderUri = null, videoFolderUri = null) }
@@ -520,32 +600,11 @@ fun SettingsScreen(
                     }
                 }
 
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_appearance)) {
-                        SettingsChoiceRow(
-                            icon = Icons.Rounded.Palette,
-                            title = stringResource(R.string.setting_theme_title),
-                            options = listOf(
-                                ThemeMode.SYSTEM to stringResource(R.string.theme_system),
-                                ThemeMode.LIGHT to stringResource(R.string.theme_light),
-                                ThemeMode.DARK to stringResource(R.string.theme_dark),
-                            ),
-                            selected = settings.themeMode,
-                            onSelect = { value -> onUpdateSettings { it.copy(themeMode = value) } },
-                        )
-                        SettingsDivider()
-                        SettingsSwitchRow(
-                            icon = Icons.Rounded.ColorLens,
-                            title = stringResource(R.string.setting_dynamic_color_title),
-                            description = stringResource(R.string.setting_dynamic_color_desc),
-                            checked = settings.dynamicColor,
-                            onCheckedChange = { value -> onUpdateSettings { it.copy(dynamicColor = value) } },
-                        )
-                    }
+                item(key = SettingsItem.ABOUT_HEADER.name, contentType = "section_header") {
+                    SettingsHeader(stringResource(R.string.section_about))
                 }
-
-                item {
-                    PrismeSectionCard(title = stringResource(R.string.section_about)) {
+                item(key = SettingsItem.PARITY.name, contentType = "action") {
+                    SettingsRowCard {
                         SettingsActionRow(
                             icon = Icons.AutoMirrored.Rounded.CompareArrows,
                             title = stringResource(R.string.setting_parity_title),
@@ -553,21 +612,28 @@ fun SettingsScreen(
                             onClick = onOpenParity,
                             trailingChevron = true,
                         )
-                        SettingsDivider()
-                        SettingsInfoRow(
-                            icon = Icons.Rounded.Info,
-                            title = stringResource(R.string.setting_about_version, BuildConfig.VERSION_NAME),
-                            description = stringResource(R.string.setting_about_license),
-                        )
-                        SettingsDivider()
+                    }
+                }
+                item(key = SettingsItem.RESET.name, contentType = "action") {
+                    SettingsRowCard {
                         SettingsActionRow(
                             icon = Icons.Rounded.RestartAlt,
                             title = stringResource(R.string.setting_reset_title),
                             description = stringResource(R.string.setting_reset_desc),
                             tint = MaterialTheme.colorScheme.error,
+                            titleColor = MaterialTheme.colorScheme.error,
                             onClick = { showResetDialog = true },
                         )
                     }
+                }
+                item(key = "about_footer", contentType = "footer") {
+                    Text(
+                        text = stringResource(R.string.setting_about_version, BuildConfig.VERSION_NAME) +
+                            "\n" + stringResource(R.string.setting_about_license),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                    )
                 }
             }
         }
@@ -601,275 +667,20 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsIcon(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary) {
-    Box(
-        modifier = Modifier
-            .size(38.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-@Composable
-private fun SettingsDivider() {
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-        modifier = Modifier.padding(vertical = 2.dp),
+private fun SettingsHeader(text: String) {
+    PrismeSectionHeader(
+        text = text,
+        modifier = Modifier.padding(top = 12.dp),
     )
 }
 
-@Composable
-private fun SettingsSliderRow(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    value: Float,
-    valueLabel: String,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChangeFinished: (Float) -> Unit,
-) {
-    var local by remember(value) { mutableFloatStateOf(value) }
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SettingsIcon(icon)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                text = valueLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Slider(
-            value = local,
-            onValueChange = { local = it },
-            onValueChangeFinished = { onValueChangeFinished(local) },
-            valueRange = valueRange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = title },
-        )
-    }
-}
-
-@Composable
-private fun SettingsSwitchRow(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    enabled: Boolean = true,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            )
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SettingsIcon(icon, tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-        )
-    }
-}
-
-@Composable
-private fun <T> SettingsChoiceRow(
-    icon: ImageVector,
-    title: String,
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    description: String? = null,
-) {
-    Column(modifier = Modifier.padding(vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            SettingsIcon(icon)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (description != null) {
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                FlowRow(
-                    modifier = Modifier.selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    options.forEach { (value, label) ->
-                        ChoicePill(
-                            label = label,
-                            selected = value == selected,
-                            onClick = { onSelect(value) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChoicePill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val background by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "pillBackground",
-    )
-    val foreground by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        animationSpec = tween(180),
-        label = "pillForeground",
-    )
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(CircleShape)
-            .background(background)
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = foreground,
-        )
-    }
-}
-
-@Composable
-private fun SettingsInfoRow(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    badge: String? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SettingsIcon(icon)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (badge != null) {
-            Spacer(Modifier.width(8.dp))
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Text(
-                    text = badge,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsActionRow(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    onClick: () -> Unit,
-    tint: Color = MaterialTheme.colorScheme.primary,
-    trailingChevron: Boolean = false,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SettingsIcon(icon, tint = tint)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, color = tint)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (trailingChevron) {
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+private fun QuickBarButton.settingsItem(): SettingsItem = when (this) {
+    QuickBarButton.RATIO -> SettingsItem.RATIO
+    QuickBarButton.FLASH -> SettingsItem.FLASH
+    QuickBarButton.TIMER -> SettingsItem.TIMER
+    QuickBarButton.HDR -> SettingsItem.HDR
+    QuickBarButton.STABILIZATION -> SettingsItem.STABILIZATION
+    QuickBarButton.AUDIO -> SettingsItem.RECORD_AUDIO
+    QuickBarButton.QUALITY -> SettingsItem.VIDEO_QUALITY
+    QuickBarButton.PRIVACY -> SettingsItem.PRIVACY_MODE
 }

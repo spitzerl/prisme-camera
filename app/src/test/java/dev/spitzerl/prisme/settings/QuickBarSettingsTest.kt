@@ -24,6 +24,8 @@ class QuickBarSettingsTest {
             listOf(QuickBarButton.AUDIO, QuickBarButton.QUALITY),
             settings.quickBarVideoButtons,
         )
+        assertFalse(QuickBarButton.STABILIZATION in settings.quickBarPhotoButtons)
+        assertFalse(QuickBarButton.STABILIZATION in settings.quickBarVideoButtons)
     }
 
     @Test
@@ -69,5 +71,7 @@ class QuickBarSettingsTest {
         assertTrue(QuickBarButton.AUDIO.appliesTo(isVideo = true))
         assertTrue(QuickBarButton.QUALITY.appliesTo(isVideo = true))
         assertFalse(QuickBarButton.QUALITY.appliesTo(isVideo = false))
+        assertTrue(QuickBarButton.STABILIZATION.appliesTo(isVideo = false))
+        assertTrue(QuickBarButton.STABILIZATION.appliesTo(isVideo = true))
     }
 }

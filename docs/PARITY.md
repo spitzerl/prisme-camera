@@ -2,7 +2,7 @@
 
 This register describes what Prisme supports, plans or excludes compared with mainstream Android camera apps (Google Camera as a common reference). It serves as a reference for the interface, documentation and scope decisions.
 
-- **Prisme**: version 0.3.6 (`dev.spitzerl.prisme`), in development.
+- **Prisme**: version 0.3.7 (`dev.spitzerl.prisme`), in development.
 - **Devices**: any Android 13+ smartphone. Hardware capabilities vary by model; device-specific notes live in [`docs/COMPATIBILITY.md`](COMPATIBILITY.md).
 - **Comparison**: Google Camera and other mainstream Android camera apps as they generally work. Exact behavior varies with app version, Android distribution and settings; the descriptions below are indicative and not contractual.
 
@@ -79,8 +79,8 @@ This register describes what Prisme supports, plans or excludes compared with ma
 | Network (`INTERNET`) | Mainstream Google camera apps belong to the Google ecosystem; some features go through the network. | Implemented in v0.2 | No `INTERNET` or `ACCESS_NETWORK_STATE` permission declared. |
 | Account, Play Services, analytics | Integrated into the Google ecosystem. | Implemented in v0.2 | No account, no Play Services, no analytics. |
 | Strict metadata mode (default) | Keeps rich photo metadata; adds location when geolocation is active. | Implemented in v0.2 | Photo is decoded, oriented, cropped if needed, then re-encoded without EXIF, GPS, XMP, comment or thumbnail; orientation is baked into pixels. |
-| Expert mode (metadata kept) | No direct equivalent. | Implemented in v0.2 | Explicit opt-in. At 4:3 or 16:9, the raw camera JPEG is kept (potentially sensitive technical EXIF). At 1:1, cropping re-encodes the photo without EXIF. |
-| Photo geolocation | Adds location if permission is granted and the option enabled. | Implemented in v0.2 | Only in Expert mode **and** with the location option enabled; permissions requested at that point. Recent location or single fix at capture (2.5 s timeout), without continuous tracking. Real GPS validation still to do on physical devices. |
+| Expert mode (metadata kept) | No direct equivalent. | Implemented in v0.2 | Explicit opt-in from the privacy selector (viewfinder cycle or settings). At 4:3 or 16:9, the raw camera JPEG is kept (potentially sensitive technical EXIF). At 1:1, cropping re-encodes the photo without EXIF. |
+| Photo geolocation | Adds location if permission is granted and the option enabled. | Implemented in v0.2 | Only via the explicit **Expert + position** choice; location permission is requested at that point and denial leaves the previous mode active. Recent location or single fix at capture (2.5 s timeout), without continuous tracking. Real GPS validation still to do on physical devices. |
 | Video metadata scrubbing | No export scrubbing to our knowledge. | Planned | **Not implemented yet**: videos may keep date, software, encoding parameters, etc. |
 | DNG / Ultra HDR technical metadata | DNG and Ultra HDR keep metadata required for rendering. | Planned | Not supported yet. |
 | Cloud backup | Backup possible through Google Photos. | Not planned | Prisme writes locally only (MediaStore); Android backup disabled (`allowBackup="false"`). |
@@ -89,7 +89,7 @@ This register describes what Prisme supports, plans or excludes compared with ma
 
 | Setting / feature | Reference camera app | Prisme | Note |
 |---|---|---|---|
-| Material 3 Expressive interface | Stock camera UI, consistent with Android/Material You. | Implemented in v0.2 | Material 3 Expressive theme, dynamic colors, header limited to settings, flash, timer and format; `Photo · Video` modes. French UI, portrait locked. |
+| Material 3 Expressive interface | Stock camera UI, consistent with Android/Material You. | Implemented in v0.2 | Material 3 Expressive theme, dynamic colors, header limited to settings, flash, timer and format; `Photo · Video` modes. English by default, French when the system language is French; app name always Prisme. Portrait locked. |
 | App settings | Photo and video settings built into the stock camera app. | Implemented in v0.2 | Photo format, grid, timer, flash, shutter sound, video quality, video sound, metadata, location, appearance, stabilization. No setting without effect. |
 | Double-press on power button | System shortcut to the default camera app. | Depends on OS | A third-party APK cannot install this shortcut itself. |
 | Lock-screen camera shortcut | Opens the camera app from the lock screen, depending on OS. | Depends on OS | Depends on the system and default camera app. |
@@ -117,7 +117,7 @@ The following features are **not planned**. They rely on Google services, accoun
 
 | Item | Reference |
 |---|---|
-| Prisme | 0.3.6, `versionCode` 9, `dev.spitzerl.prisme` |
+| Prisme | 0.3.7, `versionCode` 10, `dev.spitzerl.prisme` |
 | Device | Any Android 13+ smartphone |
 | OS | Android 13+ (API 33+) and vendor distribution — build to record |
 | Reference camera app | Default camera app installed on the test device — to record |

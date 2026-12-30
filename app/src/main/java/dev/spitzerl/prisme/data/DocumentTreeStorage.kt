@@ -3,6 +3,7 @@ package dev.spitzerl.prisme.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import dev.spitzerl.prisme.R
 import java.io.File
 import java.io.IOException
 
@@ -89,10 +90,10 @@ object DocumentTreeStorage {
         val treeUri = Uri.parse(treeUriString)
         val parent = parentDocumentUri(treeUri)
         val created = DocumentsContract.createDocument(resolver, parent, mimeType, displayName)
-            ?: throw IOException("Impossible de créer le fichier dans ce dossier")
+            ?: throw IOException(context.getString(R.string.error_create_file))
         try {
             resolver.openOutputStream(created)?.use(write)
-                ?: throw IOException("Impossible d'ouvrir le fichier de sortie")
+                ?: throw IOException(context.getString(R.string.error_output_file))
             return created
         } catch (error: Exception) {
             runCatching { DocumentsContract.deleteDocument(resolver, created) }

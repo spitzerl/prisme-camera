@@ -9,6 +9,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import androidx.exifinterface.media.ExifInterface
+import dev.spitzerl.prisme.R
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.MetadataMode
 import dev.spitzerl.prisme.settings.PhotoRatio
@@ -51,7 +52,7 @@ class PhotoProcessor(private val context: Context) {
         }
 
         val bitmap = decodeJpeg(capture.jpeg)
-            ?: error("Impossible de décoder la photo capturée")
+            ?: error(context.getString(R.string.error_decode_photo))
         val oriented = rotate(bitmap, capture.rotationDegrees)
         val mirrored = if (mirror) mirrorHorizontal(oriented) else oriented
         var framed = if (squareCrop) centerCropSquare(mirrored) else mirrored

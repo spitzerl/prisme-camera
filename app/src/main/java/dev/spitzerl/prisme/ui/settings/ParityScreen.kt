@@ -16,11 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.spitzerl.prisme.R
+import dev.spitzerl.prisme.ui.components.PrismeMenuCard
+import dev.spitzerl.prisme.ui.components.PrismeSectionHeader
 import dev.spitzerl.prisme.ui.components.SecondaryScreenHeader
 import dev.spitzerl.prisme.ui.components.StatusBadge
 
@@ -106,47 +107,33 @@ fun ParityScreen(onBack: () -> Unit) {
             )
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 parityGroups.forEach { group ->
-                    item(key = group.title) {
-                        ParityGroupCard(group)
+                    item(key = "header_${group.title}", contentType = "section_header") {
+                        PrismeSectionHeader(
+                            text = stringResource(group.title),
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                    items(
+                        items = group.entries,
+                        key = { it.title },
+                        contentType = { "parity_row" },
+                    ) { entry ->
+                        PrismeMenuCard {
+                            ParityRow(entry)
+                        }
                     }
                 }
-                item {
+                item(key = "footer", contentType = "footer") {
                     Text(
                         text = stringResource(R.string.parity_note_footer),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp),
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ParityGroupCard(group: ParityGroup) {
-    Column {
-        Text(
-            text = stringResource(group.title).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp, bottom = 10.dp),
-        )
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                group.entries.forEachIndexed { index, entry ->
-                    ParityRow(entry)
-                    if (index != group.entries.lastIndex) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                    }
                 }
             }
         }

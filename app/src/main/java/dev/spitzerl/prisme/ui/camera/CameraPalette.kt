@@ -10,6 +10,7 @@ internal val CameraInk = Color(0xFF0B0F0D)
 internal val CameraGlassOnLight = Color.Black.copy(alpha = 0.06f)
 internal val CameraStrokeOnLight = Color.Black.copy(alpha = 0.18f)
 internal val CameraAccentOnLight = Color(0xFF1B5E43)
+internal val CameraWarnOnLight = Color(0xFF9A5B00)
 internal val LocalCameraLightBackground = staticCompositionLocalOf { false }
 internal val CameraWhite = Color(0xFFF7FAF7)
 internal val CameraAccent = Color(0xFF9BE8C4)

@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.spitzerl.prisme.core.AppContainer
 import dev.spitzerl.prisme.settings.AppSettings
 import dev.spitzerl.prisme.settings.LauncherIdentity
+import dev.spitzerl.prisme.settings.QuickBarButton
 import dev.spitzerl.prisme.settings.ThemeMode
 import dev.spitzerl.prisme.ui.camera.CameraScreen
 import dev.spitzerl.prisme.ui.settings.ParityScreen
@@ -43,6 +44,7 @@ fun PrismeApp(container: AppContainer) {
         initialValue = initialSettings,
     )
     var screen by rememberSaveable { mutableStateOf(AppScreen.CAMERA) }
+    var settingsFocus by rememberSaveable { mutableStateOf<QuickBarButton?>(null) }
     val scope = rememberCoroutineScope()
 
     val updateSettings: ((AppSettings) -> AppSettings) -> Unit = { transform ->
@@ -82,16 +84,27 @@ fun PrismeApp(container: AppContainer) {
                     container = container,
                     settings = settings,
                     onUpdateSettings = updateSettings,
-                    onOpenSettings = { screen = AppScreen.SETTINGS },
+                    onOpenSettings = { focus ->
+                        settingsFocus = focus
+                        screen = AppScreen.SETTINGS
+                    },
                 )
 
                 AppScreen.SETTINGS -> SettingsScreen(
                     settings = settings,
                     onUpdateSettings = updateSettings,
                     onResetSettings = resetSettings,
-                    onBack = { screen = AppScreen.CAMERA },
-                    onOpenParity = { screen = AppScreen.PARITY },
+                    focus = settingsFocus,
+                    onBack = {
+                        settingsFocus = null
+                        screen = AppScreen.CAMERA
+                    },
+                    onOpenParity = {
+                        settingsFocus = null
+                        screen = AppScreen.PARITY
+                    },
                     onOpenQuickBar = { video ->
+                        settingsFocus = null
                         screen = if (video) AppScreen.QUICK_BAR_VIDEO else AppScreen.QUICK_BAR_PHOTO
                     },
                 )
