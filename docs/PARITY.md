@@ -21,7 +21,7 @@ This register describes what Prisme supports, plans or excludes compared with ma
 - **No network, no Play Services, no analytics, no account.** The app declares neither `INTERNET` nor `ACCESS_NETWORK_STATE`.
 - **Device-agnostic.** Prisme works on Android 13+ smartphones. CameraX uses the logical camera and adapts to the lenses, zoom ranges and video capabilities exposed by the device. Device-specific behavior is tracked in [`docs/COMPATIBILITY.md`](COMPATIBILITY.md).
 - **Zoom.** 0.5× (ultrawide), 1× (wide) and 2× (crop from the main sensor) are exposed when available on the device. Some camera apps go further with computational zoom. **Prisme does not implement computational zoom and does not claim equivalent quality beyond the optical/crop presets exposed by the device.**
-- **Deliberately reduced v0.2 scope.** Filters, the editing studio and the Photo Picker were removed. The gallery is read-only.
+- **Deliberately reduced scope.** Filters, a full editing studio and the Photo Picker are not included; the gallery now offers basic retouch, EXIF editing/removal, sharing and deletion without cloud features.
 - **Google, cloud or account features out of scope.** Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens and cloud backup are explicitly excluded.
 - **System shortcuts.** Double-press on the power button, the lock-screen shortcut and media capture intents depend on the OS: a third-party APK cannot claim them.
 
@@ -66,11 +66,11 @@ This register describes what Prisme supports, plans or excludes compared with ma
 
 | Feature | Google Photos / stock gallery | Prisme | Note |
 |---|---|---|---|
-| Latest photo access | Thumbnail at the bottom of the viewfinder opening the gallery. | Implemented in v0.2 | Circular bottom-left thumbnail; icon when there are no photos. |
-| Mini-gallery of taken photos | Full Google Photos gallery. | Implemented in v0.2 | Read-only “Gallery” sheet: thumbnail grid of photos created by Prisme, full-screen viewer on tap. |
-| Editing and filters | Many Google Photos edits. | Not planned | Removed in v0.2 to keep the camera simple. |
-| Built-in sharing | Sharing to apps and the cloud. | Not planned | Prisme stays local; no built-in sharing. |
-| Photos from previous installations | Persistent library. | Depends on OS | Without media library permission, the gallery only sees files created by the current installation. Files remain in `DCIM/Camera`. |
+| Latest photo access | Thumbnail at the bottom of the viewfinder opening the gallery. | Implemented | Circular bottom-left thumbnail; icon when there are no photos. |
+| Folder gallery | Full Google Photos gallery. | Implemented | Full-screen gallery of every image in the configured folder, grouped by date with pagination, swipeable viewer, pinch/double-tap zoom, retouch (rotate, mirror, centred crop ratios, brightness/contrast/saturation), EXIF viewing/editing/removal, share and delete. |
+| Editing and filters | Many Google Photos edits. | Partially implemented | Basic retouch (rotation, mirror, centred crop, tone sliders). No filters, masks, AI editing or non-destructive history. |
+| Built-in sharing | Sharing to apps and the cloud. | Implemented | System share sheet with a read-only URI grant. No cloud upload inside Prisme. |
+| Photos from previous installations and other apps | Persistent library. | Depends on OS | With `READ_MEDIA_IMAGES` (or partial selection on Android 14+), every image in the default folder is listed; a custom SAF folder needs no media permission. Without access, only files created by the current installation are listed. Files remain in `DCIM/Camera`. |
 
 ## Privacy
 

@@ -60,7 +60,7 @@ E57D19225284F41F1B5011D639A43CFA0ADC28D96D5DF5573713A4720229468B
 
 </details>
 
-> **Status: v0.3.7.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
+> **Status: v0.3.7.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a gallery for the configured photo folder with retouch, metadata, sharing and deletion. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
 
 ## What Prisme does
 
@@ -69,7 +69,7 @@ E57D19225284F41F1B5011D639A43CFA0ADC28D96D5DF5573713A4720229468B
 | **Photo** | CameraX capture, tap-to-focus that keeps metering on the tapped point in continuous AF, automatic macro lens recovery, auto/on/off flash, screen flash on the front camera, 3 s / 10 s timer, grid, front/back switch, optional selfie mirroring | No multi-frame HDR, no computational Night Sight, no RAW/DNG, no 50 MP, no portrait mode |
 | **Format** | 4:3, 1:1 and 16:9, selectable from the viewfinder header or settings. 4:3 and 1:1 are shown between black bars; photos are cropped to the chosen ratio (1:1 is center-cropped) | 16:9 lets controls overlay the bottom of the viewfinder over a legibility gradient |
 | **Zoom** | 0.5× / 1× / 2× / 5× presets depending on the exposed range, pinch-to-zoom on the viewfinder. **Long-press a preset and drag horizontally**: a half-circle dial appears for precise logarithmic zoom adjustment (scroll direction is inverted relative to finger travel) | Above 2×, zoom is digital without computational zoom |
-| **Gallery** | The bottom-left thumbnail shows the latest photo and opens a read-only gallery of photos taken with Prisme (thumbnail grid, full-screen viewer) | No editing, no filters, no built-in sharing; after reinstalling, only photos created by the new installation are listed (no media library permission) |
+| **Gallery** | The bottom-left thumbnail opens a full-screen gallery of every image in the configured folder: date sections, thumbnail grid, swipeable viewer, pinch/double-tap zoom, retouch (rotate, mirror, crop, brightness/contrast/saturation), EXIF editing/removal, share and delete | Without `READ_MEDIA_IMAGES`, Android only exposes photos created by Prisme; photos from other apps need media access or a SAF folder selection. Edited copies are re-encoded (metadata kept only on request). Videos are not listed |
 | **Video** | Full HD or 4K recording depending on the lens, with or without audio, recording timer, stop button or Back | No 4K60, no slow motion, no HDR video, no video metadata scrubbing |
 | **Stabilization** | Electronic stabilization is only active in Video mode; optical stabilization follows the app setting | Preview stabilization is intentionally disabled in photo mode to keep zoom and pan responsive |
 | **Privacy** | **Strict** mode by default (photo re-encoded without EXIF/GPS/XMP), opt-in **Expert** mode, **Expert + position** opt-in with permission; viewfinder privacy button cycles the three choices, long press opens the matching privacy settings; no network permission | Videos keep container metadata; in Expert mode, 1:1 crops are re-encoded and lose EXIF |
@@ -94,9 +94,10 @@ Prisme follows a local-first policy, documented in detail in [`docs/PRIVACY.md`]
 |---|---|---|
 | `CAMERA` | On the home screen, when the user taps “Allow camera” | Viewfinder, photos, videos |
 | `RECORD_AUDIO` | When switching to Video mode with audio enabled, or on the first recording with audio | Video sound only |
+| `READ_MEDIA_IMAGES` / `READ_MEDIA_VISUAL_USER_SELECTED` | When opening the gallery in the default `DCIM/Camera` folder | Shows every photo in the folder, including photos from other apps or previous installations. Denial keeps Prisme's own photos visible; Android 14+ can grant selected photos only |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Only when choosing **Expert + position** in the privacy selector | Adds GPS coordinates to photos: latest recent fix, otherwise a single fix requested at capture time (2.5 s timeout), with no continuous tracking. Selecting Strict or Expert disables location |
 
-No other sensitive permission is requested. An internal signature permission (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) is added by AndroidX for dynamic receivers; it is only granted to apps signed with the same key.
+No other sensitive permission is requested. Media read access is never needed for a custom SAF folder chosen in Settings. An internal signature permission (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) is added by AndroidX for dynamic receivers; it is only granted to apps signed with the same key.
 
 ### Photo metadata
 
@@ -126,7 +127,7 @@ Airplane mode should not affect any feature. Android backups are disabled (`allo
 - **One lens per screen.** The off-black viewfinder remains the main surface; the header only contains the requested controls: **settings, flash, timer, ratio** (`4:3`, `1:1`, `16:9`). In Video mode, the header shrinks to settings and audio.
 - **Honest framing.** 4:3 (default) and 1:1 are displayed between black bars with controls in those bars; 16:9 fills the width and lets controls float over a gradient. The viewfinder frame is computed from the actual space between bars.
 - **Precision zoom on a half-circle.** Long-pressing a zoom preset opens a half-circle dial: 180° arc, ticks, thumb, current value and min/max bounds. Horizontal dragging rotates the thumb along the arc on a logarithmic scale (more travel around 0.5×–2×). A simple tap still jumps directly to the preset.
-- **Unambiguous mini gallery.** The circular bottom-left thumbnail shows the latest photo and opens a read-only gallery sheet with thumbnail grid and full-screen viewer. No Studio mode, no filters.
+- **Full-folder gallery.** The circular bottom-left thumbnail opens a full-screen gallery of the configured folder, grouped by date, with pagination, swipe/zoom viewer, retouch, EXIF editing/removal, sharing and deletion. Without media permission on the default folder, only Prisme photos are listed and a banner offers access to the whole folder.
 - **Ergonomic privacy toggle.** Tapping the viewfinder privacy button cycles **Strict → Expert → Expert + position**, with a confirmation snackbar and a tinted button (mint for Expert, amber for position) when a non-default mode is active. Long-pressing it opens Settings scrolled to and highlighting the privacy section, where the three choices are shown side by side with what each mode keeps.
 - **Long-press shortcuts to settings.** Long-pressing any quick-bar button (ratio, flash, timer, HDR, privacy, audio, quality) opens Settings directly on the matching option, scrolls it into view and briefly highlights its row.
 - **Typography**: Manrope (static 400–800 instances, OFL license) for titles and labels.
@@ -150,7 +151,7 @@ Key choices:
 - **Focus and lens recovery**: tap-to-focus releases its one-shot AF lock as soon as the scan completes and keeps metering on the tapped point in continuous AF. `AutoFocusRecovery` watches Camera2 metadata to release stale locks and recover a macro-stuck ultrawide lens.
 - **Tested geometry**: `PreviewLayout.frame(...)` places the 4:3 / 1:1 viewfinder between bars and lets 16:9 extend under controls. `ZoomMath.toFraction` / `fromFraction` convert between zoom ratio and 0..1 position on the half-circle.
 - **Reactive settings**: DataStore exposes a `Flow<AppSettings>`; screens recompose and Strict mode forces location to `false` even if an inconsistent value was stored.
-- **Permissions at the right time**: camera on the home screen, microphone when switching to Video, location only when selecting Expert + position and denied without changing the previous privacy mode.
+- **Permissions at the right time**: camera on the home screen, microphone when switching to Video, photo access when opening the gallery in the default folder (denied without breaking Prisme's own photos), location only when selecting Expert + position and denied without changing the previous privacy mode.
 - **No heavy DI or third-party navigation**: `AppContainer`, Compose screen state and `BackHandler` are enough for this size.
 
 ## Build and install
@@ -287,7 +288,7 @@ Device-specific behavior (logical camera, zoom presets, macro switching, stabili
 - [x] Default 4:3 format with top and bottom black bars; 1:1 and 16:9 selectable and persisted. *(emulator)*
 - [x] 1:1 Strict photo: square, no EXIF. *(emulator)*
 - [x] Zoom: tap a preset, long-press + drag for the half-circle. *(emulator, 1×–10× range)*
-- [x] Gallery: latest photo thumbnail, read-only grid, full-screen viewer. *(emulator)*
+- [x] Gallery: latest photo thumbnail, date-grouped grid, swipe/zoom viewer, retouch, EXIF editor, share and delete. *(build verified; on-device validation pending)*
 - [x] Video with audio, stop button, file readable by `ffprobe`. *(emulator)*
 - [x] Light/dark/system theme, dynamic colors, settings without a filter section. *(emulator)*
 - [x] Tap-to-focus: release AF lock quickly, keep metering on the tapped point in continuous AF. *(physical device)*

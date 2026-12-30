@@ -110,7 +110,7 @@ import dev.spitzerl.prisme.ui.components.LOCATION_PERMISSIONS
 import dev.spitzerl.prisme.ui.components.confirmationRes
 import dev.spitzerl.prisme.ui.components.hasLocationPermission
 import dev.spitzerl.prisme.ui.components.next
-import dev.spitzerl.prisme.ui.gallery.GallerySheet
+import dev.spitzerl.prisme.ui.gallery.GalleryScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -197,6 +197,7 @@ private fun CameraContent(
     var lastPhotoMode by rememberSaveable { mutableStateOf(CaptureMode.PHOTO) }
     var facing by rememberSaveable { mutableStateOf(LensFacing.BACK) }
     var lastPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var mediaRevision by remember { mutableIntStateOf(0) }
     var showGallery by remember { mutableStateOf(false) }
     var isCapturing by remember { mutableStateOf(false) }
     var countdown by remember { mutableStateOf<Int?>(null) }
@@ -767,6 +768,7 @@ private fun CameraContent(
                     GalleryThumbnail(
                         photoStore = container.photoStore,
                         latestUri = lastPhotoUri,
+                        revision = mediaRevision,
                         enabled = controlsEnabled,
                         onClick = { showGallery = true },
                         modifier = Modifier.align(Alignment.CenterStart),
@@ -858,10 +860,16 @@ private fun CameraContent(
 
     }
     if (showGallery) {
-        GallerySheet(
+        GalleryScreen(
             photoStore = container.photoStore,
             photoFolderUri = settings.photoFolderUri,
             onDismiss = { showGallery = false },
+            onMediaChanged = {
+                scope.launch {
+                    lastPhotoUri = container.photoStore.latestPhoto(settings.photoFolderUri)
+                    mediaRevision += 1
+                }
+            },
         )
     }
 }

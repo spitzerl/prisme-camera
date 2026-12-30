@@ -20,7 +20,7 @@
     <string name="mode_night">Night</string>
     <string name="mode_video">Video</string>
     <string name="cd_switch_camera">Switch camera</string>
-    <string name="cd_gallery">Open gallery of captured photos</string>
+    <string name="cd_gallery">Open photo gallery</string>
     <string name="cd_shutter_photo">Take a photo</string>
     <string name="cd_shutter_video">Start recording</string>
     <string name="cd_stop_video">Stop recording</string>
@@ -84,15 +84,74 @@
 
     <!-- Gallery -->
     <string name="gallery_title">Gallery</string>
-    <string name="gallery_subtitle">Photos taken with Prisme</string>
     <string name="gallery_loading">Loading gallery…</string>
     <string name="gallery_empty_title">No photos yet</string>
-    <string name="gallery_empty_body">Your photos taken with Prisme will appear here.</string>
+    <string name="gallery_empty_body">Photos from this folder will appear here.</string>
     <string name="gallery_error_title">Gallery unavailable</string>
     <string name="gallery_error_body">Could not read photos right now.</string>
     <string name="cd_gallery_photo">Open photo %1$d</string>
     <string name="cd_close_photo">Close photo</string>
     <string name="cd_photo_preview">Photo preview</string>
+
+
+    <string name="gallery_subtitle_folder">Folder: %1$s</string>
+    <string name="gallery_default_folder_name">DCIM/Camera</string>
+    <string name="gallery_custom_folder_fallback">Selected folder</string>
+    <string name="gallery_today">Today</string>
+    <string name="gallery_yesterday">Yesterday</string>
+    <string name="gallery_position">%1$d / %2$d</string>
+    <string name="gallery_photo_unavailable">Photo cannot be displayed</string>
+    <string name="gallery_action_edit">Retouch</string>
+    <string name="gallery_action_exif">EXIF</string>
+    <string name="gallery_action_share">Share</string>
+    <string name="gallery_action_delete">Delete</string>
+    <string name="gallery_delete_title">Delete this photo?</string>
+    <string name="gallery_delete_body">This permanently removes the photo from the folder.</string>
+    <string name="gallery_deleted">Photo deleted</string>
+    <string name="gallery_delete_failed">Could not delete the photo</string>
+    <string name="gallery_share_chooser">Share photo</string>
+    <string name="gallery_share_failed">Could not share the photo</string>
+    <string name="gallery_permission_banner">Only photos taken with Prisme are shown. Allow access to view every photo in this folder.</string>
+    <string name="gallery_permission_partial">Partial access: only the selected photos are shown.</string>
+    <string name="gallery_permission_grant">Allow access</string>
+    <string name="gallery_permission_manage_selection">Manage selection</string>
+    <string name="gallery_empty_body_restricted">Photos taken with Prisme, or photos you allow access to, will appear here.</string>
+    <string name="gallery_editor_title">Retouch</string>
+    <string name="gallery_editor_save">Save</string>
+    <string name="gallery_editor_rotate_left">Left</string>
+    <string name="gallery_editor_rotate_right">Right</string>
+    <string name="gallery_editor_mirror">Mirror</string>
+    <string name="gallery_editor_crop_original">Original</string>
+    <string name="gallery_editor_brightness">Brightness</string>
+    <string name="gallery_editor_contrast">Contrast</string>
+    <string name="gallery_editor_saturation">Saturation</string>
+    <string name="gallery_editor_save_title">Save retouch</string>
+    <string name="gallery_editor_save_body">Save as a copy to keep the original, or replace it.</string>
+    <string name="gallery_editor_keep_metadata">Keep metadata</string>
+    <string name="gallery_editor_save_copy">Save a copy</string>
+    <string name="gallery_editor_replace">Replace</string>
+    <string name="gallery_saving">Saving…</string>
+    <string name="gallery_save_failed">Could not save the photo</string>
+    <string name="gallery_exif_title">Metadata</string>
+    <string name="gallery_exif_save">Save</string>
+    <string name="gallery_exif_metadata_present">This photo contains metadata (EXIF, GPS or other).</string>
+    <string name="gallery_exif_no_metadata">No EXIF metadata detected.</string>
+    <string name="gallery_exif_field_date">Capture date</string>
+    <string name="gallery_exif_field_make">Make</string>
+    <string name="gallery_exif_field_model">Model</string>
+    <string name="gallery_exif_field_lens">Lens</string>
+    <string name="gallery_exif_field_artist">Artist</string>
+    <string name="gallery_exif_field_description">Description</string>
+    <string name="gallery_exif_field_latitude">Latitude</string>
+    <string name="gallery_exif_field_longitude">Longitude</string>
+    <string name="gallery_exif_remove_location">Remove location</string>
+    <string name="gallery_exif_strip_all">Remove all metadata</string>
+    <string name="gallery_exif_strip_title">Remove all metadata?</string>
+    <string name="gallery_exif_strip_body">The photo is re-encoded without EXIF, GPS, XMP or embedded thumbnails. Orientation is baked into pixels.</string>
+    <string name="gallery_exif_strip_confirm">Remove all</string>
+    <string name="gallery_exif_invalid_coordinates">Enter both latitude and longitude, or leave both empty.</string>
+    <string name="gallery_exif_save_failed">Could not update metadata</string>
+    <string name="gallery_write_cancelled">Write cancelled</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -219,8 +278,8 @@
     <string name="parity_feature_zoom_note">CameraX logical steps; hold a step to fine-tune on the half-circle. Above 2×, digital zoom, without Super Res Zoom.</string>
     <string name="parity_feature_controls">Flash, timer, grid and 4:3 / 1:1 / 16:9 format</string>
     <string name="parity_feature_controls_note">Controls active in the viewfinder. 4:3 and 1:1 formats are shown between black bars.</string>
-    <string name="parity_feature_gallery">Mini-gallery of captured photos</string>
-    <string name="parity_feature_gallery_note">Read-only, without editing or extra storage permission.</string>
+    <string name="parity_feature_gallery">Photo gallery, retouch, EXIF, share and delete</string>
+    <string name="parity_feature_gallery_note">Shows every image in the configured folder (media permission required for files from other apps), with retouch, metadata editing, sharing and deletion.</string>
     <string name="parity_feature_hdr">Multi-frame HDR and Ultra HDR</string>
     <string name="parity_feature_hdr_note">Requires a compatible fusion pipeline and output format.</string>
     <string name="parity_feature_night">Night mode</string>

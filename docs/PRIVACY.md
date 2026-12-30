@@ -10,10 +10,10 @@ Reference document for **Prisme 0.3.7** (`dev.spitzerl.prisme`). It describes wh
 |---|---|
 | Network | No `INTERNET` or `ACCESS_NETWORK_STATE` permission; no Play Services, analytics, ads or accounts. |
 | Storage | Local, through MediaStore: `DCIM/Camera` (photos and videos). |
-| Permissions | `CAMERA`; `RECORD_AUDIO` only for video with sound; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` only when the user chooses “Expert + position” in the privacy selector. |
+| Permissions | `CAMERA`; `RECORD_AUDIO` only for video with sound; `READ_MEDIA_IMAGES` (and `READ_MEDIA_VISUAL_USER_SELECTED` on Android 14+) when opening the gallery in the default `DCIM/Camera` folder, optional; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` only when the user chooses “Expert + position” in the privacy selector. |
 | Photo metadata | Strict mode by default: re-encoding without EXIF/GPS/XMP/comment/thumbnail, orientation baked into pixels. Expert mode: raw JPEG kept at 4:3 and 16:9, except mirrored selfies or 1:1 crops that re-encode without EXIF. |
 | Video metadata | **Not scrubbed yet**: known limitation. |
-| Gallery | Read-only, without media library permission: it reads photos created by Prisme in the current installation. No editing, no filters, no built-in sharing. |
+| Gallery | Shows every image in the configured folder. Without media access (or partial selection) the default folder exposes only Prisme's own files. Offers retouch, EXIF editing/removal, share and delete; writes to other apps' files go through Android's system consent dialog. Videos are not listed. |
 | Android backup | Disabled (`allowBackup="false"`, extraction rules excluding everything). |
 
 ## Threat model
@@ -48,7 +48,7 @@ Sensor / microphone
                           (+ location if the option is enabled)
                           └─> MediaStore: DCIM/Camera
 
-Gallery (read-only) ──> MediaStore query limited to DCIM/Camera and PRISME names
+Gallery ──> MediaStore query for all images in DCIM/Camera (scoped to own files without READ_MEDIA_IMAGES) or the selected SAF folder
 Settings ──> app private storage (Jetpack DataStore)
 Network  ──> none
 ```
@@ -64,10 +64,11 @@ Network  ──> none
 | `android.permission.CAMERA` | On Prisme's home screen, after tapping “Allow camera”. | Viewfinder, photo and video. | No photo or video; Prisme stays on the home screen. |
 | `android.permission.RECORD_AUDIO` | When switching to Video mode with sound enabled, or on the first recording with sound. Never for photos. | Audio track for videos with sound. | Video sound is disabled; video remains available without audio. |
 | `android.permission.ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` | Only when the user selects “Expert + position” in the privacy selector (viewfinder or settings). | Adds GPS coordinates to photos. | The mode stays at Strict or Expert without location; photos are saved without location. |
+| `android.permission.READ_MEDIA_IMAGES` (and `READ_MEDIA_VISUAL_USER_SELECTED` on Android 14+) | When opening the gallery in the default `DCIM/Camera` folder. Never needed for a custom SAF folder. | Lists all images in the folder, including photos from other apps or previous installations. | Only Prisme's own photos remain listed; photos can still be taken and stored. |
 
 Details:
 
-- **Expected permissions**: the four functional permissions above, plus the internal signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` added by AndroidX for dynamic receivers (granted only to apps signed with the same key). `ACCESS_NETWORK_STATE`, pulled in transitively by `media3-common`, is removed from the manifest with `tools:node="remove"`. The merged manifest must contain neither `INTERNET`, nor `ACCESS_NETWORK_STATE`, nor broad storage permission.
+- **Expected permissions**: the functional permissions above, plus the internal signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` added by AndroidX for dynamic receivers (granted only to apps signed with the same key). `ACCESS_NETWORK_STATE`, pulled in transitively by `media3-common`, is removed from the manifest with `tools:node="remove"`. The merged manifest must contain neither `INTERNET`, nor `ACCESS_NETWORK_STATE`, nor broad storage permission (`MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE`).
 - **Strict mode**: no location permission is requested, even if the user granted it to Prisme in the past; no location is collected in this mode.
 - **Expert mode**: keeps technical EXIF but never requests location; choosing it also turns the stored location option off.
 - **Privacy toggle and selector**: tapping the viewfinder privacy button cycles Strict → Expert → Expert + position and confirms the change with a short message; the button is tinted for Expert and for position. Long-pressing it opens Settings on the privacy section, where the three choices are shown side by side with what each mode keeps. Choosing Expert + position without permission requests location and leaves the previous mode active if denied.
@@ -119,9 +120,9 @@ As of v0.3.7, **video metadata scrubbing is not implemented**: Strict/Expert mod
 
 - **Photos**: MediaStore, Images collection, relative folder `DCIM/Camera`, file `PRISME_yyyyMMdd_HHmmss.jpg`.
 - **Videos**: MediaStore, Video collection, relative folder `DCIM/Camera`, file `PRISME_VIDEO_yyyyMMdd_HHmmss.mp4`.
-- **Writing**: through MediaStore, without broad storage permission.
-- **Gallery**: the viewfinder's bottom-left thumbnail opens a sheet that queries MediaStore with the filter `RELATIVE_PATH LIKE 'DCIM/Camera%'` and `DISPLAY_NAME LIKE 'PRISME%'`. Without `READ_MEDIA_IMAGES` permission, Android only returns files created by the current app. After uninstall/reinstall, old photos remain in `DCIM/Camera` but no longer appear in Prisme's gallery. No deletion is offered from the gallery.
-- **Viewer**: tapping a thumbnail opens a full-screen black dialog with the image in `ContentScale.Fit` and a close button. No data is copied or exported.
+- **Writing**: through MediaStore, without broad storage permission, or through the user-selected SAF folder.
+- **Gallery**: the bottom-left thumbnail opens a full-screen gallery that queries all images in `DCIM/Camera` (or the selected SAF folder), sorted by date with pagination. Without `READ_MEDIA_IMAGES`, Android only returns files created by the current app; a banner offers full access. The gallery can retouch a photo (re-encoding, metadata stripped unless the user opts in), edit or remove EXIF/GPS metadata, share through the system sheet and delete. Deleting or writing another app's MediaStore file requires Android's system consent dialog; a SAF folder needs the folder grant.
+- **Viewer**: swipeable full-screen viewer with pinch/double-tap zoom. Sharing grants a temporary read-only URI to the chosen app; no data is copied elsewhere by Prisme.
 - **Settings**: app private storage (Jetpack DataStore), not shared with other apps.
 - **Cloud**: none. Prisme performs no remote backup or sync.
 - **Android backup**: disabled. The manifest declares `allowBackup="false"` and `fullBackupContent="false"`, and `dataExtractionRules` excludes the root for `cloud-backup` and `device-transfer`. Trade-off: reinstalling loses settings. This exclusion does not cover files written to MediaStore.
@@ -210,9 +211,9 @@ The presence of tags (`creation_time`, etc.) is expected: this is the known limi
 ### 5. Gallery
 
 - After taking a photo, the bottom-left thumbnail shows the photo.
-- Tapping the thumbnail opens the “Gallery” sheet with photos from the current installation.
-- Tapping a thumbnail opens the full-screen viewer; there is no edit, filter, delete or share button.
-- No storage or media library permission is requested.
+- Tapping the thumbnail opens the full-screen gallery. Without media access, only Prisme photos are listed; granting access (or choosing a SAF folder) shows every image in the folder.
+- The viewer offers swipe/zoom, retouch, EXIF editing/removal, share and delete. Removing all metadata re-encodes the photo without EXIF/GPS/XMP and bakes orientation.
+- Media read access is requested only for the default folder; declining keeps the gallery usable with Prisme's own photos.
 
 ### 6. Airplane mode and backup
 
@@ -235,4 +236,6 @@ Expected: `allowBackup` is `false`, `fullBackupContent` is `false`, and `dataExt
 - Expert behavior at 4:3 / 16:9 (EXIF kept) and 1:1 (re-encoded).
 - Real GPS fix in Expert + location mode on a physical device.
 - Actual video container contents with `ffprobe`.
-- Gallery scope after reinstall (current installation photos only).
+- Gallery scope after reinstall: own photos without media access, full folder with media access or a SAF folder.
+- Media access request, partial selection on Android 14+ and system write/delete consent dialogs.
+- Retouch save as copy vs replace, EXIF stripping, sharing and deletion on MediaStore and SAF.

@@ -94,6 +94,7 @@ import dev.spitzerl.prisme.camera.CaptureMode
 import dev.spitzerl.prisme.camera.RecordingState
 import dev.spitzerl.prisme.camera.ZoomMath
 import dev.spitzerl.prisme.camera.ZoomRange
+import dev.spitzerl.prisme.data.PhotoBitmapCache
 import dev.spitzerl.prisme.data.PhotoStore
 import dev.spitzerl.prisme.settings.FlashSetting
 import dev.spitzerl.prisme.settings.PhotoPrivacy
@@ -571,6 +572,7 @@ internal fun ShutterButton(
 internal fun GalleryThumbnail(
     photoStore: PhotoStore,
     latestUri: Uri?,
+    revision: Int = 0,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -578,10 +580,12 @@ internal fun GalleryThumbnail(
     val galleryLabel = stringResource(R.string.cd_gallery)
     val onLight = LocalCameraLightBackground.current
     val ink = if (onLight) CameraInk else CameraWhite
-    val thumbnail by produceState<ImageBitmap?>(initialValue = null, key1 = latestUri) {
+    val thumbnail by produceState<ImageBitmap?>(initialValue = null, key1 = latestUri, key2 = revision) {
         value = latestUri?.let { uri ->
             withContext(Dispatchers.IO) {
-                runCatching { photoStore.loadBitmap(uri, maxDimension = 192)?.asImageBitmap() }.getOrNull()
+                runCatching {
+                    PhotoBitmapCache.load(photoStore, uri, maxDimension = 192)?.asImageBitmap()
+                }.getOrNull()
             }
         }
     }

@@ -42,41 +42,82 @@ object DocumentTreeStorage {
         source.inputStream().use { input -> input.copyTo(output) }
     }
 
-    fun listImages(context: Context, treeUriString: String, limit: Int): List<Uri> {
-        if (limit <= 0) return emptyList()
+    /**
+     * Lists every image in the selected folder tree, not only files created by
+     * Prisme, most recently modified first. Pagination is applied after sorting.
+     */
+    fun listGalleryImages(
+        context: Context,
+        treeUriString: String,
+        offset: Int,
+        limit: Int,
+    ): List<GalleryItem> {
+        if (limit <= 0 || offset < 0) return emptyList()
         val treeUri = Uri.parse(treeUriString)
         val resolver = context.contentResolver
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri,
             DocumentsContract.getTreeDocumentId(treeUri),
         )
-        val entries = mutableListOf<Pair<String, Long>>()
+        data class Entry(
+            val documentId: String,
+            val displayName: String?,
+            val mimeType: String,
+            val modified: Long,
+            val size: Long?,
+        )
+
+        val entries = mutableListOf<Entry>()
         resolver.query(
             childrenUri,
             arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                DocumentsContract.Document.COLUMN_SIZE,
             ),
             null,
             null,
             null,
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
             val mimeColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
             val modifiedColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
             while (cursor.moveToNext()) {
                 val mime = cursor.getString(mimeColumn)
                 if (mime != null && mime.startsWith("image/")) {
                     val modified = if (cursor.isNull(modifiedColumn)) 0L else cursor.getLong(modifiedColumn)
-                    entries += cursor.getString(idColumn) to modified
+                    val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else null
+                    entries += Entry(
+                        documentId = cursor.getString(idColumn),
+                        displayName = if (nameColumn >= 0 && !cursor.isNull(nameColumn)) cursor.getString(nameColumn) else null,
+                        mimeType = mime,
+                        modified = modified,
+                        size = size,
+                    )
                 }
             }
         }
         return entries
-            .sortedByDescending { it.second }
+            .sortedByDescending { it.modified }
+            .drop(offset)
             .take(limit)
-            .map { (documentId, _) -> DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId) }
+            .map { entry ->
+                GalleryItem(
+                    uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, entry.documentId),
+                    displayName = entry.displayName,
+                    mimeType = entry.mimeType,
+                    dateMillis = entry.modified,
+                    sizeBytes = entry.size,
+                    width = null,
+                    height = null,
+                    storage = PhotoStorageKind.SAF,
+                    ownedByApp = true,
+                )
+            }
     }
 
     private fun saveStream(
