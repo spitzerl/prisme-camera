@@ -300,5 +300,55 @@
     "size": 4580158,
     "apkName": "Prisme-0.3.6.apk",
     "added": 1798115981.748194
+  },
+  "Prisme-0.3.7.apk": {
+    "hash": "b86850d6c963477b53aa7c1700fef5173c19b2a6c3b45482b0f10e3a78181093",
+    "hashType": "sha256",
+    "uses-permission": [
+      [
+        "android.permission.CAMERA",
+        null
+      ],
+      [
+        "android.permission.RECORD_AUDIO",
+        null
+      ],
+      [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        null
+      ],
+      [
+        "android.permission.ACCESS_FINE_LOCATION",
+        null
+      ],
+      [
+        "dev.spitzerl.prisme.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        null
+      ]
+    ],
+    "uses-permission-sdk-23": [],
+    "features": [
+      "android.hardware.camera.any"
+    ],
+    "icons_src": {},
+    "icons": {},
+    "antiFeatures": {},
+    "packageName": "dev.spitzerl.prisme",
+    "versionCode": 10,
+    "name": "Prisme",
+    "versionName": "0.3.7",
+    "minSdkVersion": 33,
+    "targetSdkVersion": 37,
+    "nativecode": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "sig": "f04ef364c5dbf0d8a9c975be4197179d",
+    "signer": "e57d19225284f41f1b5011d639a43cfa0adc28d96d5df5573713a4720229468b",
+    "size": 4625658,
+    "apkName": "Prisme-0.3.7.apk",
+    "added": 1798593158.326423
   }
 }
