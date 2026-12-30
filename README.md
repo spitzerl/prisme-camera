@@ -21,18 +21,44 @@
     <a href="https://fdroid.link/#https://spitzerl.github.io/prisme-camera/fdroid/repo?fingerprint=E57D19225284F41F1B5011D639A43CFA0ADC28D96D5DF5573713A4720229468B">
       <img src="https://img.shields.io/badge/Add%20to-F--Droid-1976D2?style=for-the-badge&amp;logo=fdroid&amp;logoColor=white" alt="Add to F-Droid">
     </a>
-    <a href="https://github.com/spitzerl/prisme-camera">
-      <img src="https://img.shields.io/badge/Add%20to-Orion%20Store-6C4DFF?style=for-the-badge" alt="Add to Orion Store">
-    </a>
   </p>
 
   <p>
     <sub>
       F-Droid opens the add-repository prompt.
-      Orion Store: share this repository link to Orion or paste it into Orbit.
+      For another store, copy an install link below.
     </sub>
   </p>
 </div>
+
+<details>
+<summary><strong>Copy install links for another app store</strong></summary>
+
+**Latest GitHub release / APK**
+
+```text
+https://github.com/spitzerl/prisme-camera/releases/latest
+```
+
+**Orion Store (Orbit) / Obtainium — GitHub repository**
+
+```text
+https://github.com/spitzerl/prisme-camera
+```
+
+**F-Droid / Droid-ify / Neo Store — repository URL**
+
+```text
+https://spitzerl.github.io/prisme-camera/fdroid/repo
+```
+
+**F-Droid repository fingerprint**
+
+```text
+E57D19225284F41F1B5011D639A43CFA0ADC28D96D5DF5573713A4720229468B
+```
+
+</details>
 
 > **Status: v0.3.7.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a read-only gallery of captured photos. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
 
