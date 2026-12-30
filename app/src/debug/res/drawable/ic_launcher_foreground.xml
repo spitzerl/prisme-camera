@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Greyscale camera foreground for debug builds. -->
+    <group>
+        <clip-path android:pathData="M 220,148 L 198.04,172 L 160,172 C 146.8,172 136,182.8 136,196 L 136,340 C 136,353.2 146.8,364 160,364 L 352,364 C 365.2,364 376,353.2 376,340 L 376,196 C 376,182.8 365.2,172 352,172 L 313.96,172 L 292,148 L 220,148 Z" />
+        <group
+            android:pivotX="256"
+            android:pivotY="268"
+            android:rotation="-32">
+            <path android:fillColor="#898989" android:pathData="M-260,113 L860,113 L860,175 L-260,175 Z"/>
+                <path android:fillColor="#ADADAD" android:pathData="M-260,175 L860,175 L860,237 L-260,237 Z"/>
+                <path android:fillColor="#DDDDDD" android:pathData="M-260,237 L860,237 L860,299 L-260,299 Z"/>
+                <path android:fillColor="#B9B9B9" android:pathData="M-260,299 L860,299 L860,361 L-260,361 Z"/>
+                <path android:fillColor="#8E8E8E" android:pathData="M-260,361 L860,361 L860,423 L-260,423 Z"/>
+        </group>
+    </group>
+    <!-- Dark lens ring cutout and striped inner lens disk, following the system camera glyph. -->
+    <path
+        android:fillColor="#0B0F0D"
+        android:pathData="M196,268 A60,60 0 1,0 316,268 A60,60 0 1,0 196,268 Z" />
+    <group>
+        <clip-path android:pathData="M220,268 A36,36 0 1,0 292,268 A36,36 0 1,0 220,268 Z" />
+        <group
+            android:pivotX="256"
+            android:pivotY="268"
+            android:rotation="-32">
+            <path android:fillColor="#898989" android:pathData="M-260,113 L860,113 L860,175 L-260,175 Z"/>
+                <path android:fillColor="#ADADAD" android:pathData="M-260,175 L860,175 L860,237 L-260,237 Z"/>
+                <path android:fillColor="#DDDDDD" android:pathData="M-260,237 L860,237 L860,299 L-260,299 Z"/>
+                <path android:fillColor="#B9B9B9" android:pathData="M-260,299 L860,299 L860,361 L-260,361 Z"/>
+                <path android:fillColor="#8E8E8E" android:pathData="M-260,361 L860,361 L860,423 L-260,423 Z"/>
+        </group>
+    </group>
+</vector>
