@@ -132,6 +132,15 @@
     <string name="setting_app_name_desc">Name shown on the home screen</string>
     <string name="setting_app_icon_title">App icon</string>
     <string name="setting_app_icon_desc">Icon shown on the home screen</string>
+    <string name="setting_default_camera_title">Default camera app</string>
+    <string name="setting_default_camera_desc">Use Prisme as the system camera where supported</string>
+    <string name="setting_default_camera_active">Prisme is set as the default camera app.</string>
+    <string name="default_camera_dialog_title">Default camera app</string>
+    <string name="default_camera_dialog_body">Android only lets pre-installed system camera apps handle camera requests from other apps. If your device offers a Default camera option, choose Prisme in the system Default apps settings; otherwise launch Prisme from your home screen.</string>
+    <string name="default_camera_open_settings">Open settings</string>
+    <string name="default_camera_enabled">Prisme is now the default camera app.</string>
+    <string name="default_camera_denied">Default camera app unchanged.</string>
+    <string name="default_camera_settings_unavailable">Could not open system settings.</string>
     <string name="section_storage">Storage</string>
     <string name="setting_photo_folder_title">Photo folder</string>
     <string name="setting_photo_folder_default">DCIM/Camera (default)</string>

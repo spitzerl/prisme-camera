@@ -1,5 +1,6 @@
 package dev.spitzerl.prisme.ui.settings
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Straighten
@@ -65,6 +67,7 @@ import dev.spitzerl.prisme.data.DocumentTreeStorage
 import dev.spitzerl.prisme.settings.AppIconOption
 import dev.spitzerl.prisme.settings.AppNameOption
 import dev.spitzerl.prisme.settings.AppSettings
+import dev.spitzerl.prisme.settings.DefaultCameraApp
 import dev.spitzerl.prisme.settings.FlashSetting
 import dev.spitzerl.prisme.settings.PhotoPrivacy
 import dev.spitzerl.prisme.settings.PhotoRatio
@@ -119,6 +122,7 @@ private enum class SettingsItem {
     APP_HEADER,
     APP_NAME,
     APP_ICON,
+    DEFAULT_CAMERA,
 
     STORAGE_HEADER,
     PHOTO_FOLDER,
@@ -150,6 +154,7 @@ fun SettingsScreen(
     }
     var highlighted by remember { mutableStateOf<QuickBarButton?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showDefaultCameraDialog by remember { mutableStateOf(false) }
 
     BackHandler(onBack = onBack)
 
@@ -194,6 +199,16 @@ fun SettingsScreen(
                 onUpdateSettings { it.withPhotoPrivacy(privacy) }
                 showMessage(resources.getString(privacy.confirmationRes()))
             }
+        }
+    }
+
+    val defaultCameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            showMessage(resources.getString(R.string.default_camera_enabled))
+        } else {
+            showMessage(resources.getString(R.string.default_camera_denied))
         }
     }
 
@@ -542,6 +557,32 @@ fun SettingsScreen(
                         )
                     }
                 }
+                item(key = SettingsItem.DEFAULT_CAMERA.name, contentType = "action") {
+                    SettingsRowCard {
+                        SettingsActionRow(
+                            icon = Icons.Rounded.PhotoCamera,
+                            title = stringResource(R.string.setting_default_camera_title),
+                            description = if (DefaultCameraApp.isDefault(context)) {
+                                stringResource(R.string.setting_default_camera_active)
+                            } else {
+                                stringResource(R.string.setting_default_camera_desc)
+                            },
+                            onClick = {
+                                if (DefaultCameraApp.isDefault(context)) {
+                                    showMessage(resources.getString(R.string.default_camera_enabled))
+                                } else {
+                                    val roleIntent = DefaultCameraApp.requestRole(context)
+                                    if (roleIntent != null) {
+                                        defaultCameraLauncher.launch(roleIntent)
+                                    } else {
+                                        showDefaultCameraDialog = true
+                                    }
+                                }
+                            },
+                            trailingChevron = true,
+                        )
+                    }
+                }
 
                 item(key = SettingsItem.STORAGE_HEADER.name, contentType = "section_header") {
                     SettingsHeader(stringResource(R.string.section_storage))
@@ -637,6 +678,32 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showDefaultCameraDialog) {
+        AlertDialog(
+            onDismissRequest = { showDefaultCameraDialog = false },
+            icon = { Icon(Icons.Rounded.PhotoCamera, contentDescription = null) },
+            title = { Text(stringResource(R.string.default_camera_dialog_title)) },
+            text = { Text(stringResource(R.string.default_camera_dialog_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDefaultCameraDialog = false
+                        if (!DefaultCameraApp.openSystemSettings(context)) {
+                            showMessage(resources.getString(R.string.default_camera_settings_unavailable))
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.default_camera_open_settings), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDefaultCameraDialog = false }) {
+                    Text(stringResource(R.string.reset_cancel))
+                }
+            },
+        )
     }
 
     if (showResetDialog) {

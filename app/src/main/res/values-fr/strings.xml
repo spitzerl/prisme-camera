@@ -132,6 +132,15 @@
     <string name="setting_app_name_desc">Nom affiché sur l’écran d’accueil</string>
     <string name="setting_app_icon_title">Icône de l’application</string>
     <string name="setting_app_icon_desc">Icône affichée sur l’écran d’accueil</string>
+    <string name="setting_default_camera_title">Appareil photo par défaut</string>
+    <string name="setting_default_camera_desc">Utiliser Prisme comme caméra système si disponible</string>
+    <string name="setting_default_camera_active">Prisme est défini comme appareil photo par défaut.</string>
+    <string name="default_camera_dialog_title">Appareil photo par défaut</string>
+    <string name="default_camera_dialog_body">Android réserve les demandes de capture aux applications caméra préinstallées. Si ton appareil propose une option Appareil photo par défaut, choisis Prisme dans les réglages système des applications par défaut ; sinon lance Prisme depuis l’écran d’accueil.</string>
+    <string name="default_camera_open_settings">Ouvrir les réglages</string>
+    <string name="default_camera_enabled">Prisme est maintenant l’appareil photo par défaut.</string>
+    <string name="default_camera_denied">Appareil photo par défaut inchangé.</string>
+    <string name="default_camera_settings_unavailable">Impossible d’ouvrir les réglages système.</string>
     <string name="section_storage">Stockage</string>
     <string name="setting_photo_folder_title">Dossier des photos</string>
     <string name="setting_photo_folder_default">DCIM/Camera (par défaut)</string>

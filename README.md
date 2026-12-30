@@ -1,12 +1,36 @@
 <div align="center">
-  <img src="docs/icon.png" alt="Prisme icon" width="88" height="88">
+  <img src="docs/icon.png" alt="Prisme icon" width="96" height="96">
+
   <h1>Prisme</h1>
+
   <p><strong>Photos without traces.</strong><br>
   A privacy-first Android camera for all smartphones,<br>
   with a deliberately simple Material 3 Expressive interface.</p>
+
   <p>
-    <a href="https://github.com/spitzerl/prisme-camera/releases/latest"><img src="https://img.shields.io/github/v/release/spitzerl/prisme-camera" alt="Latest release"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/spitzerl/prisme-camera" alt="License"></a>
+    <a href="https://github.com/spitzerl/prisme-camera/releases/latest"><img src="https://img.shields.io/github/v/release/spitzerl/prisme-camera?style=flat-square&amp;label=release&amp;color=2ea44f" alt="Latest release"></a>
+    <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android 13+">
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/spitzerl/prisme-camera?style=flat-square" alt="License"></a>
+    <img src="https://img.shields.io/badge/network-none-111111?style=flat-square&amp;logo=wifi&amp;logoColor=white" alt="No network permission">
+  </p>
+
+  <p>
+    <a href="https://github.com/spitzerl/prisme-camera/releases/latest">
+      <img src="https://img.shields.io/badge/Download-Latest%20APK-2EA44F?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Download latest APK">
+    </a>
+    <a href="https://fdroid.link/#https://spitzerl.github.io/prisme-camera/fdroid/repo?fingerprint=E57D19225284F41F1B5011D639A43CFA0ADC28D96D5DF5573713A4720229468B">
+      <img src="https://img.shields.io/badge/Add%20to-F--Droid-1976D2?style=for-the-badge&amp;logo=fdroid&amp;logoColor=white" alt="Add to F-Droid">
+    </a>
+    <a href="https://github.com/spitzerl/prisme-camera">
+      <img src="https://img.shields.io/badge/Add%20to-Orion%20Store-6C4DFF?style=for-the-badge" alt="Add to Orion Store">
+    </a>
+  </p>
+
+  <p>
+    <sub>
+      F-Droid opens the add-repository prompt.
+      Orion Store: share this repository link to Orion or paste it into Orbit.
+    </sub>
   </p>
 </div>
 
@@ -31,7 +55,7 @@
 
 - **No proprietary camera-app clone.** Google/cloud features (Add Me, Best Take, Magic Editor, Video Boost, Zoom Enhance, Frequent Faces, Lens, cloud backup) are out of scope.
 - **No computational zoom.** 0.5× / 1× / 2× presets rely on the lenses exposed by the device; beyond that, zoom is digital and no equivalent computational-zoom quality is claimed. Device-specific zoom behavior is documented in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
-- **No system camera takeover.** On Android, media capture intents and the lock-screen camera shortcut stay controlled by the system camera app. A third-party APK cannot claim them.
+- **No system camera takeover.** On Android 11+, media capture intents and the lock-screen camera shortcut are reserved to pre-installed system camera apps; a third-party APK cannot claim them. **Settings → App → Default camera app** requests a camera role if the device exposes one, otherwise opens the system Default apps screen with an explanation.
 - **No network.** The app declares neither `INTERNET` nor `ACCESS_NETWORK_STATE` (explicitly removed from the merged manifest).
 
 ## Privacy
@@ -186,9 +210,11 @@ https://spitzerl.github.io/prisme-camera/fdroid/repo
 
 F-Droid verifies the index with the repository signing key and automatically offers versions whose `versionCode` is higher. Displayed metadata (description, license, category) lives in `fdroid/metadata/dev.spitzerl.prisme.yml`. The key used to sign the APK also signs the repository index: if it changes, users must remove and re-add the repository and reinstall the app.
 
+Quick add link for F-Droid: `fdroidrepos://spitzerl.github.io/prisme-camera/fdroid/repo?fingerprint=E57D19225284F41F1B5011D639A43CFA0ADC28D96D5DF5573713A4720229468B`.
+
 ### Orion Store
 
-Prisme is compatible with Orion Store: the signed APK is published in GitHub releases as `Prisme-X.Y.Z.apk` (single universal APK) and the GitHub Pages pages expose a direct link to the APK. To add it manually in Orion, use the GitHub repository URL `https://github.com/spitzerl/prisme-camera` or the F-Droid repository URL `https://spitzerl.github.io/prisme-camera/fdroid/repo`.
+Prisme is compatible with Orion Store: the signed APK is published in GitHub releases as `Prisme-X.Y.Z.apk` (single universal APK) and the GitHub Pages pages expose a direct link to the APK. To add it manually in Orion, share the GitHub repository URL `https://github.com/spitzerl/prisme-camera` to Orion or paste it (or the F-Droid repository URL `https://spitzerl.github.io/prisme-camera/fdroid/repo`) into Orbit.
 
 ### Installing on Android
 

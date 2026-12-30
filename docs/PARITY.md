@@ -91,6 +91,7 @@ This register describes what Prisme supports, plans or excludes compared with ma
 |---|---|---|---|
 | Material 3 Expressive interface | Stock camera UI, consistent with Android/Material You. | Implemented in v0.2 | Material 3 Expressive theme, dynamic colors, header limited to settings, flash, timer and format; `Photo · Video` modes. English by default, French when the system language is French; app name always Prisme. Portrait locked. |
 | App settings | Photo and video settings built into the stock camera app. | Implemented in v0.2 | Photo format, grid, timer, flash, shutter sound, video quality, video sound, metadata, location, appearance, stabilization. No setting without effect. |
+| Default camera app | System-selected camera app. | Depends on OS | Settings → App → Default camera app requests an OEM camera role when available, otherwise opens the system Default apps screen with an explanation. Android 11+ reserves capture intents to pre-installed camera apps. |
 | Double-press on power button | System shortcut to the default camera app. | Depends on OS | A third-party APK cannot install this shortcut itself. |
 | Lock-screen camera shortcut | Opens the camera app from the lock screen, depending on OS. | Depends on OS | Depends on the system and default camera app. |
 | Media capture intents (`ACTION_IMAGE_CAPTURE`, `ACTION_VIDEO_CAPTURE`) | System camera app targeted by default by third-party apps. | Depends on OS | Prisme does not declare these intents; behavior depends on OS. |
