@@ -5,7 +5,6 @@
   A privacy-first Android camera for all smartphones,<br>
   with a deliberately simple Material 3 Expressive interface.</p>
   <p>
-    <a href="https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml"><img src="https://github.com/spitzerl/prisme-camera/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
     <a href="https://github.com/spitzerl/prisme-camera/releases/latest"><img src="https://img.shields.io/github/v/release/spitzerl/prisme-camera" alt="Latest release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/spitzerl/prisme-camera" alt="License"></a>
   </p>
@@ -225,8 +224,6 @@ Device-specific behavior (logical camera, zoom presets, macro switching, stabili
 | Video: container tags (`creation_time`, etc.) present | ✅ observed — documented limitation, scrubbing planned |
 | Physical-device hardware validation (lenses, zoom, stabilization) | ⏳ in progress; device notes in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) |
 | Real geolocation (GPS fix) | ⏳ permission tested; GPS fix not validated on emulator |
-
-GitHub Actions CI runs unit tests, lint and the debug APK build on every pull request.
 
 ### Device validation checklist
 

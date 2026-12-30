@@ -62,5 +62,5 @@ chmod +x .git/hooks/commit-msg
 
 1. Rebase your branch onto `main` before requesting review.
 2. Describe the observable behavior, the tests performed and any known limitations.
-3. CI must pass (`testDebugUnitTest`, `lintDebug`, `assembleDebug`).
+3. Unit tests, lint and the debug build must pass locally (`testDebugUnitTest`, `lintDebug`, `assembleDebug`).
 4. A visible feature must be verified on a device or emulator; a successful build alone is not enough.
