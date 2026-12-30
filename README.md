@@ -60,11 +60,11 @@ E57D19225284F41F1B5011D639A43CFA0ADC28D96D5DF5573713A4720229468B
 
 </details>
 
-> **Status: v0.3.7.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a gallery for the configured photo folder with retouch, metadata, sharing and deletion. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
+> **Status: v0.3.8.** Simplified interface: no filters or editing studio, a viewfinder framed in 4:3 / 1:1 / 16:9, a precision zoom dial and a gallery for the configured photo folder with retouch, metadata, sharing and deletion. Advanced computational features (multi-frame HDR, computational night mode, RAW, 50 MP, portrait, 4K60) remain planned. See [roadmap](#roadmap) and [`docs/PARITY.md`](docs/PARITY.md). Screenshots of the current interface are in [`docs/screenshots`](docs/screenshots).
 
 ## What Prisme does
 
-| Area | Available in v0.3.7 | Known limitations |
+| Area | Available in v0.3.8 | Known limitations |
 |---|---|---|
 | **Photo** | CameraX capture, tap-to-focus that keeps metering on the tapped point in continuous AF, automatic macro lens recovery, auto/on/off flash, screen flash on the front camera, 3 s / 10 s timer, grid, front/back switch, optional selfie mirroring | No multi-frame HDR, no computational Night Sight, no RAW/DNG, no 50 MP, no portrait mode |
 | **Format** | 4:3, 1:1 and 16:9, selectable from the viewfinder header or settings. 4:3 and 1:1 are shown between black bars; photos are cropped to the chosen ratio (1:1 is center-cropped) | 16:9 lets controls overlay the bottom of the viewfinder over a legibility gradient |
@@ -226,7 +226,7 @@ One-time GitHub repository setup:
 3. Enable **Settings → Pages → Source: Deploy from a branch**, branch `gh-pages`, folder `/ (root)`. The branch is created by the first tag.
 4. Update `versionCode` and `versionName` in `app/build.gradle.kts`, then push the tag:
    ```bash
-   git tag v0.3.7 && git push origin v0.3.7
+   git tag v0.3.8 && git push origin v0.3.8
    ```
 
 To receive updates in F-Droid: **Settings → Repositories → Add repository** and enter:
